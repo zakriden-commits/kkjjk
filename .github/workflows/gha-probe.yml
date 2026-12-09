@@ -5,18 +5,32 @@ on:
     branches: ["arena/**"]
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Env info
         run: |
-          uname -a; nproc; free -h | head -2; df -h / | tail -1
-          echo "=== test godot release download ==="
+          echo "CPU: $(nproc)"; free -h | head -2; df -h / | tail -1
+          echo "=== matplotlib wheel download test ==="
+          python3 - <<'PY'
+import json,urllib.request,time
+d=json.load(urllib.request.urlopen('https://pypi.org/pypi/matplotlib/json',timeout=60))
+u=[x for x in d['urls'] if 'cp312' in x['filename'] and 'manylinux' in x['filename'] and 'x86_64' in x['filename']][0]
+print('file:',u['filename'],u['size'])
+t=time.time()
+with urllib.request.urlopen(u['url'],timeout=120) as r, open('/tmp/mpl.whl','wb') as f:
+    n=0
+    while True:
+        c=r.read(1<<20)
+        if not c: break
+        f.write(c); n+=len(c)
+print(f'downloaded {n} bytes in {time.time()-t:.1f}s')
+PY
+          echo "=== Godot release download test ==="
           curl -sSL -o /tmp/editor.zip -w "editor http=%{http_code} size=%{size_download}\n" \
             https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip || true
-          ls -la /tmp/editor.zip 2>/dev/null || echo "no editor zip"
-      - name: Artifact
-        run: echo "hello from CI $(date)" > /tmp/hello.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe-out
-          path: /tmp/hello.txt
+          ls -la /tmp/editor.zip || true
+      - name: GPG test
+        run: |
+          echo "=== Godot signatures ==="
+          curl -sSL -o /tmp/editor.zip.sha256 -w "sha256 http=%{http_code} size=%{size_download}\n" https://github.com/godotengine/godot/releases/download/4.7.2-stable/SHA256-SUMS.txt || true
+          head -3 /tmp/editor.zip.sha256 2>/dev/null || true
