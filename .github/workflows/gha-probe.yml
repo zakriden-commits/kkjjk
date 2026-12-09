@@ -1,0 +1,27 @@
+name: GHA probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Env info
+        run: |
+          echo "runner: $(uname -a)"
+          nproc; free -h | head -2; df -h / | tail -1
+      - name: Test Godot release download (editor)
+        run: |
+          curl -sSL -o /tmp/editor.zip -w "editor http=%{http_code} size=%{size_download}\n" \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          ls -la /tmp/editor.zip
+      - name: Test export templates download
+        run: |
+          curl -sSL -o /tmp/templates.tpz -w "tpz http=%{http_code} size=%{size_download}\n" \
+            https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          ls -la /tmp/templates.tpz
+      - name: Artifact
+        run: echo "hello from CI" > /tmp/hello.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe-out
+          path: /tmp/hello.txt
