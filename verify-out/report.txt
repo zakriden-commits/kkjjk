@@ -1,17 +1,11 @@
-probe start 2026-12-10T23:13:50.6286335+00:00
+probe start 2026-12-10T23:18:55.0682645+00:00
 pwd=D:\a\kkjjk\kkjjk
-ref=refs/heads/arena/57ad7818-kkjjk repo=zakriden-commits/kkjjk sha=85cecf4f0bdd27db893574a591adbfa24d9e0ce3
+ref=refs/heads/arena/57ad7818-kkjjk repo=zakriden-commits/kkjjk sha=eb27afe9977aa9590a7f853fb095b89bd3f00a2f
 .github,ci-out,ci-probe,d3d12-deps,deps,game,public,tools,verify-out,.gitignore,package-lock.json,package.json,PROMPT_DENI_ISLAM.md,README.md,server.js
 tools/templates: 
 git-head=
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\lzma.py", line 309, in open
-    binary_file = LZMAFile(filename, lz_mode, format=format, check=check,
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\lzma.py", line 120, in __init__
-    self._fp = builtins.open(filename, mode)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'tools/templates/windows_release_x86_64_d3d12.exe.xz'
-EXTRACT FAILED: Cannot find path 'D:\a\kkjjk\kkjjk\template.exe' because it does not exist.
 dll copied
+TRY template-version : FAILED This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\Template.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
+TRY template-headless : FAILED This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\Template.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
+TRY game-version : FAILED This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
+probe end 2026-12-10T23:18:55.6585162+00:00
