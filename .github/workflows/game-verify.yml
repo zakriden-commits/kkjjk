@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/**"]
-    paths: [".github/workflows/game-verify.yml", "ci-out/delivery/**"]
+    paths: [".github/workflows/game-verify.yml", "ci-out/**"]
 permissions:
   contents: write
 jobs:
@@ -12,39 +12,44 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Loader diagnosis
+      - name: Loader bisect
         shell: pwsh
         timeout-minutes: 8
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
-          "diag start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          # 1) Download the stock Godot 4.7.2 Windows editor that we know runs on this image.
-          curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
-          Expand-Archive godot.zip -DestinationPath C:\godot -Force
-          $stock = (Get-ChildItem C:\godot\Godot*.exe)[0].FullName
-          "stock=$stock size=$((Get-Item $stock).Length)" | Out-File -Append -Encoding utf8 $log
-          # 2) Our custom template, exactly as shipped (no pck appended).
-          curl.exe -sSL -o tmpl.xz https://raw.githubusercontent.com/zakriden-commits/kkjjk/arena/57ad7818-kkjjk/tools/templates/windows_release_x86_64_d3d12.exe.xz
-          "tmpl_xz=$((Get-Item tmpl.xz).Length)" | Out-File -Append -Encoding utf8 $log
-          # 3) Exported game.
-          $game = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-          function TryExe($label, $path) {
+          "bisect start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          function TryExe($label, $path, $args2) {
+            if (-not (Test-Path $path)) { "TRY $label : MISSING $path" | Out-File -Append -Encoding utf8 $log; return }
             try {
-              $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList @("--version")
+              if ($args2) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $args2 -WorkingDirectory $PWD }
+              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory $PWD }
               $ok = $p.WaitForExit(60000)
-              "TRY $label : launched pid=$($p.Id) exited=$ok code=$($p.ExitCode)" | Out-File -Append -Encoding utf8 $log
+              "TRY $label : launched pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode})" | Out-File -Append -Encoding utf8 $log
               if (-not $ok) { $p.Kill() }
             } catch {
-              $ex = $_.Exception
-              $inner = $ex.InnerException
+              $ex = $_.Exception; $inner = $ex.InnerException
               "TRY $label : FAILED $($ex.GetType().Name): $($ex.Message)" | Out-File -Append -Encoding utf8 $log
               if ($inner) { "   inner: $($inner.GetType().FullName): $($inner.Message) (native=$($inner.NativeErrorCode) hr=$($inner.HResult))" | Out-File -Append -Encoding utf8 $log }
             }
           }
-          TryExe "stock" $stock
-          TryExe "exported" $game
-          "diag end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
+          TryExe "hello_console" (Resolve-Path "ci-out\bisect\hello_console.exe").Path $null
+          TryExe "hello_gui" (Resolve-Path "ci-out\bisect\hello_gui.exe").Path $null
+          TryExe "exported" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
+          "hello.txt=$(if(Test-Path hello.txt){Get-Content hello.txt -Raw}else{'absent'})" | Out-File -Append -Encoding utf8 $log
+          "hello_gui.txt=$(if(Test-Path hello_gui.txt){Get-Content hello_gui.txt -Raw}else{'absent'})" | Out-File -Append -Encoding utf8 $log
+          python -c "import sys;print(sys.version)" *> $null
+          if (Get-Command python -ErrorAction SilentlyContinue) {
+            python - $log <<'PY'
+import struct, sys
+log = sys.argv[1]
+for p in [r"ci-out\bisect\hello_console.exe", r"ci-out\delivery\StubGame.exe"]:
+    d = open(p,'rb').read(4096)
+    pe = struct.unpack_from('<I', d, 0x3c)[0]
+    print(p, 'magic', hex(struct.unpack_from('<H', d, pe+24)[0]), 'nsec', struct.unpack_from('<H', d, pe+6)[0], 'SizeOfImage', hex(struct.unpack_from('<I', d, pe+24+56)[0]))
+PY
+          }
+          "bisect end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
       - name: Commit results back
         if: always()
@@ -54,6 +59,6 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: loader diagnosis" 
+          git commit -m "ci: loader bisect"
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
