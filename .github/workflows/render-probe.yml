@@ -1,0 +1,51 @@
+name: Render probe
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/**"]
+    paths: [".github/workflows/render-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot editor
+        shell: pwsh
+        run: |
+          curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          Expand-Archive godot.zip -DestinationPath C:\godot -Force
+      - name: Import
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $exe = (Get-ChildItem C:\godot\Godot*.exe)[0].FullName
+          & $exe --headless --path ci-probe --import 2>&1 | Out-File import.txt
+          Get-Content import.txt -Tail 5
+      - name: Try Vulkan then D3D12
+        shell: pwsh
+        run: |
+          $exe = (Get-ChildItem C:\godot\Godot*.exe)[0].FullName
+          foreach ($drv in @("vulkan","d3d12")) {
+            Write-Output "===== driver: $drv"
+            $out = Join-Path $PWD "run_$drv.txt"
+            & $exe --path ci-probe --rendering-driver $drv --resolution 960x540 --quit-after 900 2>&1 | Tee-Object $out
+            if (Test-Path ci-probe\shot.png) {
+              Copy-Item ci-probe\shot.png "shot_$drv.png"
+              Write-Output "SUCCESS with $drv"
+            }
+          }
+          Get-ChildItem *.png, *.txt | Select-Object Name,Length
+      - name: Commit results back
+        shell: pwsh
+        run: |
+          git config user.name "ci-agent"
+          git config user.email "ci@users.noreply.github.com"
+          New-Item -ItemType Directory -Force -Path ci-out | Out-Null
+          Copy-Item *.png ci-out/ -ErrorAction SilentlyContinue
+          Copy-Item run_*.txt ci-out/ -ErrorAction SilentlyContinue
+          Copy-Item ci-probe\gpu.txt ci-out/ -ErrorAction SilentlyContinue
+          git add -A ci-out
+          git commit -m "ci: render probe results" 
+          git push
