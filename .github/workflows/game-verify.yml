@@ -18,29 +18,28 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
+          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
           "probe start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          $7z = "C:\Program Files\7-Zip\7z.exe"
-          "7z=$(Test-Path $7z)" | Out-File -Append -Encoding utf8 $log
-          New-Item -ItemType Directory -Force -Path tmpl | Out-Null
-          & $7z x -y "tools\templates\windows_release_x86_64_d3d12.exe.xz" "-otmpl" | Out-Null
-          $t = (Get-ChildItem tmpl\* -File | Select-Object -First 1).FullName
-          "template=$t size=$((Get-Item $t).Length)" | Out-File -Append -Encoding utf8 $log
-          Copy-Item ci-out\delivery\D3D12Core.dll tmpl\ -Force
+          try {
+            & python -c "import lzma;d=lzma.open(r'tools/templates/windows_release_x86_64_d3d12.exe.xz','rb').read();open(r'template.exe','wb').write(d);print('xz-ok',len(d))" 2>&1 | Out-File -Append -Encoding utf8 $log
+            W "template size=$((Get-Item template.exe).Length)"
+          } catch { W "EXTRACT FAILED: $($_.Exception.Message)" }
+          try { Copy-Item ci-out\delivery\D3D12Core.dll . -Force; W "dll copied" } catch { W "dll copy failed: $($_.Exception.Message)" }
           function TryExe($label, $path, $a) {
             try {
-              if ($a) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $a -WorkingDirectory (Split-Path $path) }
-              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory (Split-Path $path) }
+              if ($a) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $a -WorkingDirectory $PWD }
+              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory $PWD }
               $ok = $p.WaitForExit(90000)
-              "TRY $label : pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode}else{'n/a'})" | Out-File -Append -Encoding utf8 $log
+              W "TRY $label : pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode}else{'n/a'})"
               if (-not $ok) { try { $p.Kill() } catch {} }
             } catch {
               $ex = $_.Exception; $inner = $ex.InnerException
-              "TRY $label : FAILED $($ex.Message)" | Out-File -Append -Encoding utf8 $log
-              if ($inner) { "   inner=$($inner.GetType().FullName) native=$($inner.NativeErrorCode) msg=$($inner.Message)" | Out-File -Append -Encoding utf8 $log }
+              W "TRY $label : FAILED $($ex.Message)"
+              if ($inner) { W "   inner=$($inner.GetType().FullName) native=$($inner.NativeErrorCode) msg=$($inner.Message)" }
             }
           }
-          TryExe "template-version" $t @("--version")
-          TryExe "template-headless" $t @("--headless","--quit")
+          TryExe "template-version" (Resolve-Path template.exe).Path @("--version")
+          TryExe "template-headless" (Resolve-Path template.exe).Path @("--headless","--quit")
           TryExe "game-version" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
           "probe end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
