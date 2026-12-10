@@ -1,0 +1,41 @@
+name: Fetch D3D12 deps
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/**"]
+    paths: [".github/workflows/fetch-d3d12-deps.yml"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Mesa NIR x86_64-gcc + msvc
+        run: |
+          set -e
+          mkdir -p deps/dl
+          for arch in x86_64-gcc x86_64-msvc; do
+            curl -sSL -o deps/dl/mesa-$arch.zip \
+              "https://github.com/godotengine/godot-nir-static/releases/download/25.3.1-3/godot-nir-static-$arch-release.zip"
+          done
+          ls -la deps/dl
+      - name: Agility SDK + PIX from nuget
+        run: |
+          set -e
+          curl -sSL -o deps/dl/agility.nupkg "https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/1.618.5"
+          curl -sSL -o deps/dl/pix.nupkg "https://www.nuget.org/api/v2/package/WinPixEventRuntime/1.0.240308001"
+          ls -la deps/dl
+          cd deps && mkdir -p agility pix && cd dl
+          unzip -q agility.nupkg -d ../agility
+          unzip -q pix.nupkg -d ../pix
+          cd .. && du -sh agility pix
+      - name: Commit deps back
+        run: |
+          set -e
+          git config user.name "ci-agent"
+          git config user.email "ci@users.noreply.github.com"
+          du -sh deps
+          git add deps
+          git commit -m "ci: D3D12 build deps for Windows template"
+          git push
