@@ -1,0 +1,15 @@
+--- /dev/fd/63	2026-12-10 00:48:12.480526890 +0000
++++ thirdparty/glslang/SPIRV/doc.cpp	2026-12-09 23:57:47.185246471 +0000
+@@ -41,6 +41,12 @@
+ // 2) Print documentation from this parameterization.
+ //
+ 
++// Local build tweak (sandbox 4 GB RAM): this translation unit is a huge
++// generated string/switch table that makes clang's optimizer exceed memory.
++#if defined(__clang__)
++#pragma clang optimize off
++#endif
++
+ #include "doc.h"
+ #include "spvUtil.h"
+ 

@@ -1,0 +1,682 @@
+{
+ "kit": "godot-horror-assetkit",
+ "generated_by": "tools/assetkit/build_kit.py",
+ "texture_size": 1024,
+ "orm_layout": "R=ambient occlusion, G=roughness, B=metallic (Godot ORMMaterial3D)",
+ "source_project": {
+  "name": "jc-able/Cretacea-Blackout-Godot",
+  "license": "CC0-1.0",
+  "commit": "4a84a535a116e0d12b4cdd30d6c39b30808797b5"
+ },
+ "redistribution_note": "Only CC0 (Poly Haven) textures/HDRIs and OFL fonts are included. Tripo AI meshes and VARCO/Fish Audio sounds from the source project are NOT redistributed here because separate terms apply to them.",
+ "textures": [
+  {
+   "id": "concrete_polished",
+   "files": {
+    "albedo": "textures/concrete_polished/albedo.jpg",
+    "normal": "textures/concrete_polished/normal.jpg",
+    "orm": "textures/concrete_polished/orm.jpg",
+    "height": "textures/concrete_polished/height.jpg"
+   },
+   "source_asset": "concrete_floor_worn_001",
+   "source_name": "Concrete Floor Worn 001",
+   "source_url": "https://polyhaven.com/a/concrete_floor_worn_001",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "real_size_m": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "id": "concrete_wall",
+   "files": {
+    "albedo": "textures/concrete_wall/albedo.jpg",
+    "normal": "textures/concrete_wall/normal.jpg",
+    "orm": "textures/concrete_wall/orm.jpg",
+    "height": "textures/concrete_wall/height.jpg"
+   },
+   "source_asset": "concrete_wall_009",
+   "source_name": "Concrete Wall 009",
+   "source_url": "https://polyhaven.com/a/concrete_wall_009",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "real_size_m": [
+    1.805,
+    1.805
+   ]
+  },
+  {
+   "id": "concrete_wall_boardform",
+   "files": {
+    "albedo": "textures/concrete_wall_boardform/albedo.jpg",
+    "normal": "textures/concrete_wall_boardform/normal.jpg",
+    "orm": "textures/concrete_wall_boardform/orm.jpg",
+    "height": "textures/concrete_wall_boardform/height.jpg"
+   },
+   "source_asset": "concrete_layers",
+   "source_name": "Concrete Layers",
+   "source_url": "https://polyhaven.com/a/concrete_layers",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "real_size_m": [
+    1.55,
+    1.55
+   ]
+  },
+  {
+   "id": "concrete_cracked_ext",
+   "files": {
+    "albedo": "textures/concrete_cracked_ext/albedo.jpg",
+    "normal": "textures/concrete_cracked_ext/normal.jpg",
+    "orm": "textures/concrete_cracked_ext/orm.jpg",
+    "height": "textures/concrete_cracked_ext/height.jpg"
+   },
+   "source_asset": "concrete_floor_damaged_01",
+   "source_name": "Concrete Floor Damaged 01",
+   "source_url": "https://polyhaven.com/a/concrete_floor_damaged_01",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    5.0,
+    5.0
+   ]
+  },
+  {
+   "id": "paving_stone",
+   "files": {
+    "albedo": "textures/paving_stone/albedo.jpg",
+    "normal": "textures/paving_stone/normal.jpg",
+    "orm": "textures/paving_stone/orm.jpg",
+    "height": "textures/paving_stone/height.jpg"
+   },
+   "source_asset": "large_grey_tiles",
+   "source_name": "Large Grey Tiles",
+   "source_url": "https://polyhaven.com/a/large_grey_tiles",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "id": "asphalt_wet",
+   "files": {
+    "albedo": "textures/asphalt_wet/albedo.jpg",
+    "normal": "textures/asphalt_wet/normal.jpg",
+    "orm": "textures/asphalt_wet/orm.jpg",
+    "height": "textures/asphalt_wet/height.jpg"
+   },
+   "source_asset": "asphalt_02",
+   "source_name": "Asphalt 02",
+   "source_url": "https://polyhaven.com/a/asphalt_02",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "id": "gravel_road",
+   "files": {
+    "albedo": "textures/gravel_road/albedo.jpg",
+    "normal": "textures/gravel_road/normal.jpg",
+    "orm": "textures/gravel_road/orm.jpg",
+    "height": "textures/gravel_road/height.jpg"
+   },
+   "source_asset": "gravel_stones",
+   "source_name": "Gravel Stones",
+   "source_url": "https://polyhaven.com/a/gravel_stones",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "real_size_m": [
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "id": "mud",
+   "files": {
+    "albedo": "textures/mud/albedo.jpg",
+    "normal": "textures/mud/normal.jpg",
+    "orm": "textures/mud/orm.jpg",
+    "height": "textures/mud/height.jpg"
+   },
+   "source_asset": "brown_mud_03",
+   "source_name": "Brown Mud 03",
+   "source_url": "https://polyhaven.com/a/brown_mud_03",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    1.3,
+    1.3
+   ]
+  },
+  {
+   "id": "grass_ground",
+   "files": {
+    "albedo": "textures/grass_ground/albedo.jpg",
+    "normal": "textures/grass_ground/normal.jpg",
+    "orm": "textures/grass_ground/orm.jpg",
+    "height": "textures/grass_ground/height.jpg"
+   },
+   "source_asset": "leafy_grass",
+   "source_name": "Leafy Grass",
+   "source_url": "https://polyhaven.com/a/leafy_grass",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "real_size_m": [
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "id": "forest_floor",
+   "files": {
+    "albedo": "textures/forest_floor/albedo.jpg",
+    "normal": "textures/forest_floor/normal.jpg",
+    "orm": "textures/forest_floor/orm.jpg",
+    "height": "textures/forest_floor/height.jpg"
+   },
+   "source_asset": "brown_mud_leaves_01",
+   "source_name": "Brown Mud Leaves 01",
+   "source_url": "https://polyhaven.com/a/brown_mud_leaves_01",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    1.3,
+    1.3
+   ]
+  },
+  {
+   "id": "rock_cliff",
+   "files": {
+    "albedo": "textures/rock_cliff/albedo.jpg",
+    "normal": "textures/rock_cliff/normal.jpg",
+    "orm": "textures/rock_cliff/orm.jpg",
+    "height": "textures/rock_cliff/height.jpg"
+   },
+   "source_asset": "rock_face_03",
+   "source_name": "Rock Face 03",
+   "source_url": "https://polyhaven.com/a/rock_face_03",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dario Barresi": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "real_size_m": [
+    2.7,
+    2.7
+   ]
+  },
+  {
+   "id": "rock_mossy",
+   "files": {
+    "albedo": "textures/rock_mossy/albedo.jpg",
+    "normal": "textures/rock_mossy/normal.jpg",
+    "orm": "textures/rock_mossy/orm.jpg",
+    "height": "textures/rock_mossy/height.jpg"
+   },
+   "source_asset": "mossy_rock",
+   "source_name": "Mossy Rock",
+   "source_url": "https://polyhaven.com/a/mossy_rock",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "id": "plaster_painted_peeling",
+   "files": {
+    "albedo": "textures/plaster_painted_peeling/albedo.jpg",
+    "normal": "textures/plaster_painted_peeling/normal.jpg",
+    "orm": "textures/plaster_painted_peeling/orm.jpg",
+    "height": "textures/plaster_painted_peeling/height.jpg"
+   },
+   "source_asset": "peeling_painted_wall",
+   "source_name": "Peeling Painted Wall",
+   "source_url": "https://polyhaven.com/a/peeling_painted_wall",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "All"
+   },
+   "real_size_m": [
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "brick_painted",
+   "files": {
+    "albedo": "textures/brick_painted/albedo.jpg",
+    "normal": "textures/brick_painted/normal.jpg",
+    "orm": "textures/brick_painted/orm.jpg",
+    "height": "textures/brick_painted/height.jpg"
+   },
+   "source_asset": "painted_worn_brick",
+   "source_name": "Painted Worn Brick",
+   "source_url": "https://polyhaven.com/a/painted_worn_brick",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "All"
+   },
+   "real_size_m": [
+    1.8,
+    1.8
+   ]
+  },
+  {
+   "id": "metal_rusty",
+   "files": {
+    "albedo": "textures/metal_rusty/albedo.jpg",
+    "normal": "textures/metal_rusty/normal.jpg",
+    "orm": "textures/metal_rusty/orm.jpg",
+    "height": "textures/metal_rusty/height.jpg"
+   },
+   "source_asset": "rust_coarse_01",
+   "source_name": "Rust Coarse 01",
+   "source_url": "https://polyhaven.com/a/rust_coarse_01",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "real_size_m": [
+    2.2,
+    2.2
+   ]
+  },
+  {
+   "id": "metal_painted_worn",
+   "files": {
+    "albedo": "textures/metal_painted_worn/albedo.jpg",
+    "normal": "textures/metal_painted_worn/normal.jpg",
+    "orm": "textures/metal_painted_worn/orm.jpg",
+    "height": "textures/metal_painted_worn/height.jpg"
+   },
+   "source_asset": "green_metal_rust",
+   "source_name": "Green Metal Rust",
+   "source_url": "https://polyhaven.com/a/green_metal_rust",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "metal_corrugated_rusty",
+   "files": {
+    "albedo": "textures/metal_corrugated_rusty/albedo.jpg",
+    "normal": "textures/metal_corrugated_rusty/normal.jpg",
+    "orm": "textures/metal_corrugated_rusty/orm.jpg",
+    "height": "textures/metal_corrugated_rusty/height.jpg"
+   },
+   "source_asset": "rusty_corrugated_iron",
+   "source_name": "Rusty Corrugated Iron",
+   "source_url": "https://polyhaven.com/a/rusty_corrugated_iron",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "real_size_m": [
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "id": "tiles_white",
+   "files": {
+    "albedo": "textures/tiles_white/albedo.jpg",
+    "normal": "textures/tiles_white/normal.jpg",
+    "orm": "textures/tiles_white/orm.jpg",
+    "height": "textures/tiles_white/height.jpg"
+   },
+   "source_asset": "long_white_tiles",
+   "source_name": "Long White Tiles",
+   "source_url": "https://polyhaven.com/a/long_white_tiles",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Jenelle van Heerden": "processing",
+    "Sergej Majboroda": "photography"
+   },
+   "real_size_m": [
+    1.27,
+    1.27
+   ]
+  },
+  {
+   "id": "floor_tiles_industrial",
+   "files": {
+    "albedo": "textures/floor_tiles_industrial/albedo.jpg",
+    "normal": "textures/floor_tiles_industrial/normal.jpg",
+    "orm": "textures/floor_tiles_industrial/orm.jpg",
+    "height": "textures/floor_tiles_industrial/height.jpg"
+   },
+   "source_asset": "concrete_tiles_02",
+   "source_name": "Concrete Tiles 02",
+   "source_url": "https://polyhaven.com/a/concrete_tiles_02",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "real_size_m": [
+    1.825,
+    1.825
+   ]
+  },
+  {
+   "id": "wood_planks_weathered",
+   "files": {
+    "albedo": "textures/wood_planks_weathered/albedo.jpg",
+    "normal": "textures/wood_planks_weathered/normal.jpg",
+    "orm": "textures/wood_planks_weathered/orm.jpg",
+    "height": "textures/wood_planks_weathered/height.jpg"
+   },
+   "source_asset": "weathered_planks",
+   "source_name": "Weathered Planks",
+   "source_url": "https://polyhaven.com/a/weathered_planks",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dario Barresi": "Processing",
+    "Dimitrios Savva": "Photography"
+   },
+   "real_size_m": [
+    2.0,
+    2.0
+   ]
+  },
+  {
+   "id": "carpet_office",
+   "files": {
+    "albedo": "textures/carpet_office/albedo.jpg",
+    "normal": "textures/carpet_office/normal.jpg",
+    "orm": "textures/carpet_office/orm.jpg",
+    "height": "textures/carpet_office/height.jpg"
+   },
+   "source_asset": "dirty_carpet",
+   "source_name": "Dirty Carpet",
+   "source_url": "https://polyhaven.com/a/dirty_carpet",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rohit Seervi": "All"
+   },
+   "real_size_m": [
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "ceiling_tiles",
+   "files": {
+    "albedo": "textures/ceiling_tiles/albedo.jpg",
+    "normal": "textures/ceiling_tiles/normal.jpg",
+    "orm": "textures/ceiling_tiles/orm.jpg",
+    "height": "textures/ceiling_tiles/height.jpg"
+   },
+   "source_asset": "polystyrene",
+   "source_name": "Polystyrene",
+   "source_url": "https://polyhaven.com/a/polystyrene",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dario Barresi": "Processing",
+    "Dimitrios Savva": "Photography"
+   },
+   "real_size_m": [
+    1.2,
+    1.2
+   ]
+  },
+  {
+   "id": "drywall_paint",
+   "files": {
+    "albedo": "textures/drywall_paint/albedo.jpg",
+    "normal": "textures/drywall_paint/normal.jpg",
+    "orm": "textures/drywall_paint/orm.jpg",
+    "height": "textures/drywall_paint/height.jpg"
+   },
+   "source_asset": "beige_wall_001",
+   "source_name": "Beige Wall 001",
+   "source_url": "https://polyhaven.com/a/beige_wall_001",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "real_size_m": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "id": "bark_tropical",
+   "files": {
+    "albedo": "textures/bark_tropical/albedo.jpg",
+    "normal": "textures/bark_tropical/normal.jpg",
+    "orm": "textures/bark_tropical/orm.jpg",
+    "height": "textures/bark_tropical/height.jpg"
+   },
+   "source_asset": "palm_tree_bark",
+   "source_name": "Palm Tree Bark",
+   "source_url": "https://polyhaven.com/a/palm_tree_bark",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "real_size_m": [
+    1.3,
+    1.3
+   ]
+  },
+  {
+   "id": "moss_ground",
+   "files": {
+    "albedo": "textures/moss_ground/albedo.jpg",
+    "normal": "textures/moss_ground/normal.jpg",
+    "orm": "textures/moss_ground/orm.jpg",
+    "height": "textures/moss_ground/height.jpg"
+   },
+   "source_asset": "forest_leaves_02",
+   "source_name": "Forest Leaves 02",
+   "source_url": "https://polyhaven.com/a/forest_leaves_02",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    3.001,
+    3.001
+   ]
+  },
+  {
+   "id": "backdrop_jungle_aerial",
+   "files": {
+    "albedo": "textures/backdrop_jungle_aerial/albedo.jpg",
+    "normal": "textures/backdrop_jungle_aerial/normal.jpg",
+    "orm": "textures/backdrop_jungle_aerial/orm.jpg",
+    "height": "textures/backdrop_jungle_aerial/height.jpg"
+   },
+   "source_asset": "rocky_terrain_02",
+   "source_name": "Rocky Terrain 02",
+   "source_url": "https://polyhaven.com/a/rocky_terrain_02",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "real_size_m": [
+    90.0,
+    90.0
+   ]
+  },
+  {
+   "id": "backdrop_cliff_vegetated",
+   "files": {
+    "albedo": "textures/backdrop_cliff_vegetated/albedo.jpg",
+    "normal": "textures/backdrop_cliff_vegetated/normal.jpg",
+    "orm": "textures/backdrop_cliff_vegetated/orm.jpg",
+    "height": "textures/backdrop_cliff_vegetated/height.jpg"
+   },
+   "source_asset": "coast_sand_rocks_02",
+   "source_name": "Coast Sand Rocks 02",
+   "source_url": "https://polyhaven.com/a/coast_sand_rocks_02",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "real_size_m": [
+    15.0,
+    15.0
+   ]
+  },
+  {
+   "id": "steel_brushed",
+   "files": {
+    "albedo": "textures/steel_brushed/albedo.jpg",
+    "normal": "textures/steel_brushed/normal.jpg",
+    "orm": "textures/steel_brushed/orm.jpg",
+    "height": "textures/steel_brushed/height.jpg"
+   },
+   "source_asset": null,
+   "source_name": "procedural",
+   "source_url": null,
+   "license": "CC0 / project-owned (procedurally generated for this game by tools/textures/tex_postprocess.py)",
+   "authors": {},
+   "real_size_m": [
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "hdris": [
+  {
+   "id": "kloppenheim_07_puresky",
+   "file": "hdri/kloppenheim_07_puresky_1k.hdr",
+   "source_url": "https://polyhaven.com/a/kloppenheim_07_puresky",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Greg Zaal": "Original",
+    "Jarod Guest": "Sky edits"
+   },
+   "use": "PRIMARY NIGHT STORM SKY: overcast night, moonlight diffused through a broken cloud deck (no visible moon disc; pure sky, no ground)."
+  },
+  {
+   "id": "kloppenheim_02_puresky",
+   "file": "hdri/kloppenheim_02_puresky_1k.hdr",
+   "source_url": "https://polyhaven.com/a/kloppenheim_02_puresky",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Greg Zaal": "Original",
+    "Jarod Guest": "Sky edits"
+   },
+   "use": "Night with the moon visible through thin haze/cloud - breaks in the storm (pure sky). Pure-sky variant of the requested kloppenheim_02."
+  },
+  {
+   "id": "qwantani_moonrise_puresky",
+   "file": "hdri/qwantani_moonrise_puresky_1k.hdr",
+   "source_url": "https://polyhaven.com/a/qwantani_moonrise_puresky",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Greg Zaal": "Photography",
+    "Jarod Guest": "Processing"
+   },
+   "use": "Clear night, low moon on the horizon, strong directional moonlight (pure sky)."
+  },
+  {
+   "id": "approaching_storm",
+   "file": "hdri/approaching_storm_1k.hdr",
+   "source_url": "https://polyhaven.com/a/approaching_storm",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Greg Zaal": "All"
+   },
+   "use": "Daytime approaching storm clouds (has a grass field + horizon in the lower half) - for the transition from the golden-hour opening into the storm."
+  },
+  {
+   "id": "belfast_sunset_puresky",
+   "file": "hdri/belfast_sunset_puresky_1k.hdr",
+   "source_url": "https://polyhaven.com/a/belfast_sunset_puresky",
+   "license": "CC0 1.0 (Poly Haven, public domain)",
+   "authors": {
+    "Greg Zaal": "Processing",
+    "Dimitrios Savva": "Photography",
+    "Jarod Guest": "Sky edits"
+   },
+   "use": "GOLDEN HOUR opening cutscene: low warm sun with a bank of storm clouds building (pure sky)."
+  }
+ ],
+ "fonts": [
+  {
+   "family": "Barlow",
+   "file": "fonts/Barlow-Regular.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "Barlow-OFL.txt"
+  },
+  {
+   "family": "Barlow",
+   "file": "fonts/Barlow-Medium.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "Barlow-OFL.txt"
+  },
+  {
+   "family": "Barlow",
+   "file": "fonts/Barlow-SemiBold.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "Barlow-OFL.txt"
+  },
+  {
+   "family": "Barlow",
+   "file": "fonts/Barlow-Bold.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "Barlow-OFL.txt"
+  },
+  {
+   "family": "BarlowCondensed",
+   "file": "fonts/BarlowCondensed-Bold.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "BarlowCondensed-OFL.txt"
+  },
+  {
+   "family": "CourierPrime",
+   "file": "fonts/CourierPrime-Regular.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "CourierPrime-OFL.txt"
+  },
+  {
+   "family": "StardosStencil",
+   "file": "fonts/StardosStencil-Bold.ttf",
+   "license": "SIL Open Font License 1.1",
+   "license_file": "StardosStencil-OFL.txt"
+  }
+ ],
+ "total_bytes": 42259744
+}

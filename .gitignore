@@ -1,1 +1,4 @@
 node_modules/
+
+# Build artifacts / local toolchain payloads (not part of the web game)
+tools/templates/

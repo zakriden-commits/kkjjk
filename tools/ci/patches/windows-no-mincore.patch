@@ -1,0 +1,20 @@
+--- /dev/fd/63	2026-12-10 00:48:12.456526767 +0000
++++ platform/windows/detect.py	2026-12-10 00:48:12.448526726 +0000
+@@ -464,7 +464,6 @@
+         "wbemuuid",
+         "ntdll",
+         "hid",
+-        "mincore",
+     ]
+ 
+     if env.debug_features:
+@@ -861,8 +860,7 @@
+             "wbemuuid",
+             "ntdll",
+             "hid",
+-            "mincore",
+-        ]
++            ]
+     )
+ 
+     if env["winrt"]:
