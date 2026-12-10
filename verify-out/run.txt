@@ -1,2 +1,1 @@
-start 2026-12-10T01:11:34.5276652+00:00
-exe size: 72008696
+exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=72008696
