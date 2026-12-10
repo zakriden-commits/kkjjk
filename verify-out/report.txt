@@ -1,6 +1,2 @@
-bisect start 2026-12-10T22:54:40.8563450+00:00
-TRY hello_console : launched pid=5956 exited=True code=0
-TRY hello_gui : launched pid=7340 exited=True code=0
-TRY exported : FAILED InvalidOperationException: This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
-hello.txt=hello from zig mingw
-
+probe start 2026-12-10T22:59:40.5990003+00:00
+7z=True
