@@ -11,27 +11,32 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run the delivered exe (D3D12 WARP), capture frames
+      - name: Probe
         shell: pwsh
         continue-on-error: true
         run: |
-          $exe = "ci-out\delivery\StubGame.exe"
+          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          "start $(Get-Date -Format o)" | Out-File verify-out/run.txt
-          "exe size: $((Get-Item $exe).Length)" | Out-File -Append verify-out/run.txt
-          & $exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 2000 --verbose *>&1 | Tee-Object -Append verify-out/run.txt
-          "exit=$LASTEXITCODE" | Out-File -Append verify-out/run.txt
-          Get-ChildItem -Recurse -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "png: $($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
+          "exe=$exe size=$((Get-Item $exe).Length)" | Out-File verify-out/run.txt
+          Get-Command $exe | Out-Null
+          foreach ($mode in @("headless","d3d12")) {
+            $args = if ($mode -eq "headless") { @("--headless","--quit-after","60") } else { @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","2000") }
+            $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru -Wait -NoNewWindow `
+                   -RedirectStandardOutput "verify-out/stdout_$mode.txt" -RedirectStandardError "verify-out/stderr_$mode.txt"
+            "mode=$mode exitcode=$($p.ExitCode)" | Out-File -Append verify-out/run.txt
+          }
+          # Try the Windows subsystem (GUI) variant: some errors only show there
+          "---- listing" | Out-File -Append verify-out/run.txt
+          Get-ChildItem verify-out | Select-Object Name,Length | Out-String | Out-File -Append verify-out/run.txt
           $appdataGame = "$env:APPDATA\Godot\app_userdata\RenderProbe"
-          "appdata=$appdataGame exists=$(Test-Path $appdataGame)" | Out-File -Append verify-out/run.txt
           if (Test-Path $appdataGame) { Copy-Item "$appdataGame\*" verify-out/ -ErrorAction SilentlyContinue }
-          Get-ChildItem verify-out | Select-Object Name,Length
+          Get-Content verify-out/stderr_headless.txt -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
+          Get-Content verify-out/stdout_headless.txt -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
       - name: Commit results back
         shell: pwsh
         run: |
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
-          git status --short
           git add -A verify-out
           git commit -m "ci: game verify results" -q
           git pull --rebase -q
