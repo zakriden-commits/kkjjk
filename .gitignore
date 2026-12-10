@@ -1,1 +1,4 @@
 node_modules/
+
+# SASFC: рантайм-состояние лиги (кто занят, заявки)
+league/data.json

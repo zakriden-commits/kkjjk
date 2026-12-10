@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SASFC — Sasnytg Absolute Fighting Championship</title>
+<meta name="description" content="Официальный сайт виртуальной лиги SASFC. Ростер UFC 3, свободные бойцы, правила, твиттеры, заявки.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══════════════ ВХОДНОЙ ОПРОС ══════════════ -->
+<div id="gate" class="gate">
+  <div class="gate-inner">
+    <div class="gate-head">
+      <div class="gate-brand">SASFC</div>
+      <div class="gate-rule"></div>
+      <div class="gate-sub">Обязательный опрос перед входом в лигу</div>
+    </div>
+
+    <div id="quiz" class="quiz"></div>
+
+    <div id="quiz-result" class="quiz-result" hidden>
+      <div class="qr-score"><span id="qr-num">0</span><span class="qr-of">/ 6</span></div>
+      <div class="qr-title" id="qr-title"></div>
+      <div class="qr-text" id="qr-text"></div>
+      <div class="gate-note">
+        Правила лиги — обязательны к прочтению от <b>А</b> до <b>Я</b>. Там вся суть: как подписать
+        бойца, как писать твиттеры, как получать бои.
+      </div>
+      <div class="gate-actions">
+        <button class="btn gold" id="btn-gate-rules">Прочитать правила лиги</button>
+        <button class="btn ghost" id="btn-gate-enter">Я прочитал — войти на сайт</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ШАПКА ══════════════ -->
+<header class="site-head">
+  <div class="head-left">
+    <a class="head-link" data-go="roster">Ростер</a>
+    <a class="head-link" data-go="rules">Правила</a>
+    <a class="head-link" data-go="apply">Заявка помощником</a>
+  </div>
+
+  <a class="head-center" data-go="home">
+    <div class="crest">
+      <span class="crest-line"></span>
+      <div class="crest-txt">
+        <div class="crest-name">SASFC</div>
+        <div class="crest-full">Sasnytg Absolute Fighting Championship</div>
+      </div>
+      <span class="crest-line"></span>
+    </div>
+  </a>
+
+  <div class="head-right">
+    <a class="head-link" data-go="rules" data-anchor="contract">Как взять бойца</a>
+    <a class="head-link tg" href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>
+    <button class="head-link admin-link" id="btn-admin-open">Админ</button>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="ticker-track"></div>
+</div>
+
+<!-- ══════════════ ГЛАВНАЯ ══════════════ -->
+<main id="view-home" class="view">
+  <section class="hero">
+    <div class="hero-eyebrow">Сезон I · виртуальная лига ММА · UFC 3</div>
+    <h1 class="hero-title">SASFC</h1>
+    <div class="hero-sub">Sasnytg Absolute Fighting Championship</div>
+    <p class="hero-lead">
+      Виртуальная лига, где за каждого бойца играет бот в UFC 3, а ты живёшь его карьерой:
+      пишешь твиттеры, создаёшь конфликты, поднимаешь хайп и получаешь бои.
+    </p>
+    <div class="hero-stats" id="hero-stats"></div>
+    <div class="hero-actions">
+      <a class="btn gold" data-go="roster">Свободные бойцы</a>
+      <a class="btn ghost" data-go="rules">Правила лиги</a>
+    </div>
+  </section>
+
+  <section class="pillars">
+    <article class="pillar">
+      <div class="p-num">I</div>
+      <h3>Выбери бойца</h3>
+      <p>В ростере — только бойцы UFC 3. Свободные отмечены, занятые перечёркнуты. Взял — напиши владельцу.</p>
+    </article>
+    <article class="pillar">
+      <div class="p-num">II</div>
+      <h3>Живи карьерой</h3>
+      <p>Пиши твиттеры от лица бойца в чате лиги: фото + текст. Активность — единственный путь к боям.</p>
+    </article>
+    <article class="pillar">
+      <div class="p-num">III</div>
+      <h3>Получай бои</h3>
+      <p>Бот дерётся за тебя в UFC 3. PS не нужна. Карды, рейтинги, пояса — всё по правилам лиги.</p>
+    </article>
+  </section>
+
+  <section class="roster-preview">
+    <div class="sec-head">
+      <h2>Свободные бойцы</h2>
+      <a class="sec-more" data-go="roster">Весь ростер →</a>
+    </div>
+    <div id="free-preview" class="free-grid"></div>
+  </section>
+</main>
+
+<!-- ══════════════ РОСТЕР ══════════════ -->
+<main id="view-roster" class="view" hidden>
+  <div class="page-head">
+    <div class="ph-eyebrow">Официальный ростер · EA SPORTS UFC 3</div>
+    <h1>Бойцы лиги</h1>
+    <p class="ph-lead">
+      Каждый боец принадлежит одному участнику. Свободного можно забрать — но только через
+      личное сообщение владельцу лиги <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>
+      и с подтверждением.
+    </p>
+    <div class="legend">
+      <span><i class="dot free"></i>свободен</span>
+      <span><i class="dot busy"></i>занят</span>
+      <span class="legend-link"><a data-go="rules" data-anchor="contract">Как подписать контракт →</a></span>
+    </div>
+    <div class="roster-tools">
+      <input id="roster-search" type="text" placeholder="Поиск бойца…">
+      <label class="chk"><input type="checkbox" id="only-free"> только свободные</label>
+    </div>
+  </div>
+  <div id="roster" class="roster"></div>
+</main>
+
+<!-- ══════════════ ПРАВИЛА ══════════════ -->
+<main id="view-rules" class="view" hidden>
+  <div class="page-head">
+    <div class="ph-eyebrow">Регламент</div>
+    <h1>Правила лиги SASFC</h1>
+    <p class="ph-lead">
+      Читать от А до Я. Это не формальность: без правил ты не подпишешь контракт, не получишь бой
+      и не поймёшь, как работает лига.
+    </p>
+  </div>
+
+  <nav class="rule-nav" id="rule-nav"></nav>
+
+  <article class="rules-wrap">
+    <section class="rule" id="contract">
+      <div class="rule-n">01</div>
+      <h2>Как подписать контракт</h2>
+      <ol>
+        <li>Открой ростер и выбери <b>свободного</b> бойца.</li>
+        <li>
+          Обязательно напиши в личные сообщения владельцу лиги —
+          <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a> — что берёшь
+          этого бойца. Без спроса бойцов брать нельзя.
+        </li>
+        <li>
+          Пришли подтверждение: скриншот, что сайт показал <b>«Вы взяли этого бойца»</b>, и явно
+          напиши, кого именно забираешь.
+        </li>
+        <li>После подтверждения владелец закрывает бойца в ростере — он становится занятым.</li>
+        <li>Владелец пришлёт ссылку на этот сайт. С этого момента правила обязательны к прочтению.</li>
+      </ol>
+      <div class="callout warn">
+        Если ты просто нажал кнопку на сайте — боец <b>не твой</b>. Контракт действует только после
+        подтверждения в ЛС @sasnytg. Без спроса ничего делать нельзя: взять бойца, поменять его,
+        продать или передать — только через владельца.
+      </div>
+    </section>
+
+    <section class="rule" id="twitter">
+      <div class="rule-n">02</div>
+      <h2>Твиттеры</h2>
+      <p>
+        Твиттер — это твоя жизнь в лиге. Ты пишешь посты от лица своего бойца: вызываешь соперников,
+        отвечаешь на вызовы, создаёшь конфликты, комментируешь карды. Всё это — хайп, а хайп — это бои.
+      </p>
+      <h3>Как выглядит твиттер</h3>
+      <div class="tweet-demo">
+        <div class="td-photo">
+          <div class="td-silhouette"></div>
+          <div class="td-name">Хабиб Нурмагомедов</div>
+        </div>
+        <div class="td-body">
+          <div class="td-handle">Хабиб Нурмагомедов в соцсетях:</div>
+          <div class="td-text" id="td-typed"></div>
+          <div class="td-cursor"></div>
+        </div>
+      </div>
+      <ul class="ticks">
+        <li>Фото бойца сверху.</li>
+        <li>Под фото подпись: <b>«Имя Фамилия в соцсетях:»</b>.</li>
+        <li>Ниже — любой текст от лица бойца: вызов, трэшток, реакция на кард.</li>
+        <li>Публикуешь в чат лиги. Без фото твиттер не считается.</li>
+      </ul>
+      <h3>Дисциплина</h3>
+      <ul class="ticks">
+        <li>Писать нужно <b>часто</b>. Пассивность — причина, по которой бойца могут забрать.</li>
+        <li>Твиттеры должны быть по теме лиги, а не флуд ради количества.</li>
+        <li>Оскорбления реальных людей вне лиги, политика и прочее — не твиттер. Это разбор у владельца.</li>
+      </ul>
+      <div class="callout">
+        Твиттер — не «пост раз в месяц». Ты либо живёшь в лиге, либо теряешь бойца.
+      </div>
+    </section>
+
+    <section class="rule" id="fights">
+      <div class="rule-n">03</div>
+      <h2>Бои и карды</h2>
+      <p>
+        Бои проходят в <b>UFC 3</b>. PlayStation <b>не нужна</b>: за твоего бойца играет бот, а результат
+        фиксируется в лиге. Твоя задача — не жать кнопки, а быть активным и заслужить место на карде.
+      </p>
+      <div class="fight-table">
+        <div class="ft-row ft-head">
+          <div>Часть карда</div><div>Раунды</div><div>Исключения</div>
+        </div>
+        <div class="ft-row">
+          <div>Прелимы</div><div>3</div><div>—</div>
+        </div>
+        <div class="ft-row">
+          <div>Мейнкард (кроме главных)</div><div>3</div><div>5 — титульный или временный титул</div>
+        </div>
+        <div class="ft-row">
+          <div>Ко-мейн</div><div>5</div><div>—</div>
+        </div>
+        <div class="ft-row">
+          <div>Мейн-ивент</div><div>5</div><div>—</div>
+        </div>
+        <div class="ft-row bmf">
+          <div>BMF</div><div>5</div><div>Если пояс добавят в лигу</div>
+        </div>
+      </div>
+      <div class="callout">
+        Титульные и временные титульные бои в мейнкарде — исключение: они идут 5 раундов.
+      </div>
+    </section>
+
+    <section class="rule" id="activity">
+      <div class="rule-n">04</div>
+      <h2>Активность и терпение</h2>
+      <ul class="ticks">
+        <li>Бои дают <b>только по активности</b> — по твиттерам и участию в жизни чата.</li>
+        <li>Не дали бой — не значит, что тебя забыли. Имей терпение.</li>
+        <li>
+          Исключение: если ты дрался на кардах подряд, даже при высокой активности бой могут не дать —
+          тебе нужен отдых.
+        </li>
+        <li>Требовать бой вне очереди, ныть и давить — путь к отказу.</li>
+      </ul>
+    </section>
+
+    <section class="rule" id="ranks">
+      <div class="rule-n">05</div>
+      <h2>Рейтинги</h2>
+      <p>
+        Рейтинги обновляются после каждого карда. Победа над соперником выше в рейтинге двигает тебя
+        сильнее. Нокаут и сабмишен ценятся выше скучного решения — поэтому стиль боя и заслуги в лиге
+        важнее формальностей.
+      </p>
+    </section>
+
+    <section class="rule" id="trade">
+      <div class="rule-n">06</div>
+      <h2>Обмены, продажи и переходы — запрещены</h2>
+      <p>
+        Бойцов <b>нельзя менять, обменивать, продавать, передавать, «сдавать в аренду»</b> или
+        договариваться о любых подобных схемах между участниками лиги.
+      </p>
+      <p>
+        Любые вопросы и предложения такого рода — <b>только напрямую владельцу лиги</b>
+        <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>. Сам решать ничего нельзя:
+        договорился в ЛС с другим участником — это уже нарушение.
+      </p>
+      <div class="callout warn">
+        Нарушение = <b>бан в лиге и чёрный список SASFC</b>. Без разбора «по-дружески»: правило
+        жёсткое, потому что иначе лига превращается в базар.
+      </div>
+    </section>
+
+    <section class="rule" id="assistants">
+      <div class="rule-n">07</div>
+      <h2>Помощники лиги</h2>
+      <p>
+        Набор в команду идёт через заявку на сайте. Отбор серьёзный: тест, ответы и решение владельца.
+        Если готов реально работать — <a data-go="apply">оставь заявку</a>.
+      </p>
+    </section>
+
+    <section class="rule" id="disagree">
+      <div class="rule-n">08</div>
+      <h2>Если правила не твои</h2>
+      <p>
+        Если ты не согласен с правилами — напиши владельцу
+        <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>.
+        Это нормально: значит, лига — не твоё. Но играть по своим правилам в SASFC нельзя.
+      </p>
+    </section>
+  </article>
+
+  <div class="rules-end">
+    <div class="re-line"></div>
+    <p>Прочитал от А до Я? Тогда выбирай бойца.</p>
+    <a class="btn gold" data-go="roster">Перейти в ростер</a>
+  </div>
+</main>
+
+<!-- ══════════════ ЗАЯВКА ПОМОЩНИКОМ ══════════════ -->
+<main id="view-apply" class="view" hidden>
+  <div class="page-head">
+    <div class="ph-eyebrow">Команда лиги · отбор серьёзный</div>
+    <h1>Заявка помощником SASFC</h1>
+    <p class="ph-lead">
+      Помощник — это не «должность для галочки». Это рейтинги, канал, порядок в чате и личных
+      сообщениях. Отвечай честно: врать нет смысла, владелец проверит.
+    </p>
+  </div>
+
+  <form id="apply-form" class="apply" autocomplete="off">
+    <div class="ap-row">
+      <div class="field">
+        <label>Твой ник в Telegram</label>
+        <input type="text" name="nick" placeholder="например, Deni" required>
+      </div>
+      <div class="field">
+        <label>Telegram (юзернейм)</label>
+        <input type="text" name="tg" placeholder="@nickname" required>
+      </div>
+    </div>
+
+    <div class="ap-q">
+      <div class="q-num">01</div>
+      <div class="q-body">
+        <p class="q-text">Готовы в помощники?</p>
+        <div class="yesno" data-name="ready">
+          <button type="button" data-val="Да">Да</button>
+          <button type="button" data-val="Нет">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ap-q">
+      <div class="q-num">02</div>
+      <div class="q-body">
+        <p class="q-text">Готовы обновлять рейтинги лиги после каждого карда?</p>
+        <div class="yesno" data-name="ranks">
+          <button type="button" data-val="Да">Да</button>
+          <button type="button" data-val="Нет">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ap-q">
+      <div class="q-num">03</div>
+      <div class="q-body">
+        <p class="q-text">Готовы закидывать твиттеры из чата в канал лиги?</p>
+        <div class="yesno" data-name="channel">
+          <button type="button" data-val="Да">Да</button>
+          <button type="button" data-val="Нет">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ap-q">
+      <div class="q-num">04</div>
+      <div class="q-body">
+        <p class="q-text">
+          Готовы следить за порядком участников лиги — в Telegram-чате и в личных сообщениях
+          (например, если кто-то пиарит свои лиги в ЛС) — и сообщать об этом владельцу SASFC,
+          Сасному Уайту <b>@sasnytg</b>?
+        </p>
+        <div class="yesno" data-name="order">
+          <button type="button" data-val="Да">Да</button>
+          <button type="button" data-val="Нет">Нет</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ap-q test">
+      <div class="q-num">05</div>
+      <div class="q-body">
+        <p class="q-text">
+          Тест. Боец с 15-го места в рейтинге выигрывает бой. На какое место вы его поднимете?
+          Ответьте по каждому пункту и коротко объясните:
+        </p>
+        <ul class="test-list">
+          <li><b>а)</b> победа нокаутом над соперником топ-5;</li>
+          <li><b>б)</b> победа сабмишеном над соперником топ-8;</li>
+          <li><b>в)</b> скучное решение против бойца ниже в рейтинге.</li>
+        </ul>
+        <textarea name="test" rows="7" placeholder="Ваш ответ по пунктам а, б, в…" required></textarea>
+      </div>
+    </div>
+
+    <div class="ap-q test">
+      <div class="q-num">06</div>
+      <div class="q-body">
+        <p class="q-text">Расскажите своими словами: в чём суть виртуальной лиги SASFC?</p>
+        <textarea name="essence" rows="6" placeholder="Без воды. Как вы это понимаете." required></textarea>
+      </div>
+    </div>
+
+    <div class="ap-submit">
+      <div class="ap-hint">
+        После отправки сайт соберёт все вопросы и твои ответы в один файл. Его нужно скачать
+        и отправить в ЛС <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>.
+        Владелец проверит заявку лично.
+      </div>
+      <button class="btn gold" type="submit" id="btn-apply">Отправить заявку</button>
+    </div>
+    <div class="err" id="apply-err"></div>
+  </form>
+
+  <div id="apply-loading" class="apply-loading" hidden>
+    <div class="loader"></div>
+    <p>Сайт собирает вопросы и ответы в файл…</p>
+  </div>
+
+  <div id="apply-done" class="apply-done" hidden>
+    <h2>Заявка собрана</h2>
+    <p>
+      Файл готов. Скачай его и отправь в ЛС
+      <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a>.
+      Заявка не считается поданной, пока файл не отправлен владельцу.
+    </p>
+    <div class="gate-actions">
+      <button class="btn gold" id="btn-download">Скачать файл заявки</button>
+      <a class="btn ghost" href="https://t.me/sasnytg" target="_blank" rel="noopener">Написать @sasnytg</a>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ МОДАЛКА БОЙЦА ══════════════ -->
+<div class="modal" id="fighter-modal" hidden>
+  <div class="modal-box">
+    <button class="modal-x" data-close>✕</button>
+    <div id="fighter-modal-body"></div>
+  </div>
+</div>
+
+<!-- ══════════════ АДМИНКА ══════════════ -->
+<div class="modal admin" id="admin-modal" hidden>
+  <div class="modal-box wide">
+    <button class="modal-x" data-close>✕</button>
+
+    <div id="admin-login">
+      <h2>Админ-панель SASFC</h2>
+      <p class="muted">Доступ только для владельца лиги.</p>
+      <input type="password" id="admin-pass" placeholder="Пароль" autocomplete="off">
+      <div class="err" id="admin-err"></div>
+      <button class="btn gold" id="btn-admin-login" style="margin-top:14px">Войти</button>
+    </div>
+
+    <div id="admin-panel" hidden>
+      <div class="admin-head">
+        <div>
+          <h2>Управление ростером</h2>
+          <p class="muted" id="admin-count"></p>
+        </div>
+        <button class="btn tiny" id="btn-admin-logout">Выйти</button>
+      </div>
+
+      <div class="admin-tabs">
+        <button class="on" data-atab="roster">Ростер</button>
+        <button data-atab="requests">Заявки на бойцов <span class="badge" id="badge-req">0</span></button>
+        <button data-atab="apps">Заявки в команду</button>
+        <button data-atab="log">Журнал</button>
+      </div>
+
+      <div id="atab-roster" class="atab on">
+        <p class="muted small">
+          Отмечай занятого бойца и пиши, у кого он. Если владелец ушёл из лиги — снимай отметку,
+          боец снова станет свободным.
+        </p>
+        <div id="admin-divisions"></div>
+      </div>
+      <div id="atab-requests" class="atab">
+        <div id="admin-requests"></div>
+      </div>
+      <div id="atab-apps" class="atab">
+        <div id="admin-apps"></div>
+      </div>
+      <div id="atab-log" class="atab">
+        <div id="admin-log"></div>
+        <button class="btn tiny danger" id="btn-reset" style="margin-top:16px">Сбросить ростер</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="site-foot">
+  <div>SASFC — Sasnytg Absolute Fighting Championship</div>
+  <div class="foot-meta">
+    <span>Виртуальная лига · EA SPORTS UFC 3</span>
+    <span>Владелец: <a href="https://t.me/sasnytg" target="_blank" rel="noopener">@sasnytg</a></span>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
