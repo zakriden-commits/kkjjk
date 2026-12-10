@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 15
+    timeout-minutes: 20
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,32 +17,53 @@ jobs:
         run: |
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v DontShowUI /t REG_DWORD /d 1 /f
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v Disabled /t REG_DWORD /d 1 /f
-      - name: Diagnose
-        shell: cmd
+      - name: Run game for a bounded time
+        shell: pwsh
         continue-on-error: true
         run: |
-          mkdir verify-out 2>nul
-          echo === step-start > verify-out\diag.txt
-          dir ci-out\delivery >> verify-out\diag.txt 2>&1
-          echo === version >> verify-out\diag.txt
-          ci-out\delivery\StubGame.exe --version >> verify-out\diag.txt 2>&1
-          echo version_exit=%ERRORLEVEL% >> verify-out\diag.txt
-          echo === headless >> verify-out\diag.txt
-          ci-out\delivery\StubGame.exe --headless --quit-after 10 >> verify-out\diag.txt 2>&1
-          echo headless_exit=%ERRORLEVEL% >> verify-out\diag.txt
-          echo === d3d12 verbose >> verify-out\diag.txt
-          ci-out\delivery\StubGame.exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 90 --verbose >> verify-out\diag.txt 2>&1
-          echo d3d12_exit=%ERRORLEVEL% >> verify-out\diag.txt
-          echo === files >> verify-out\diag.txt
-          dir "%APPDATA%\Godot" /s /b 2>nul >> verify-out\diag.txt
-          echo === step-end >> verify-out\diag.txt
+          $ErrorActionPreference = "Continue"
+          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
+          $log = "verify-out\report.txt"
+          "start $(Get-Date -Format o)" | Out-File $log
+          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+          "exe=$exe size=$((Get-Item $exe).Length)" | Out-File -Append $log
+          $outF = Join-Path $PWD "verify-out\game_stdout.txt"
+          $errF = Join-Path $PWD "verify-out\game_stderr.txt"
+          $p = Start-Process -FilePath $exe -PassThru `
+                 -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","600") `
+                 -RedirectStandardOutput $outF -RedirectStandardError $errF
+          "pid=$($p.Id)" | Out-File -Append $log
+          $exited = $p.WaitForExit(90000)
+          if ($exited) {
+            "exited=true code=$($p.ExitCode)" | Out-File -Append $log
+          } else {
+            "exited=false after 90s (still running) rss=$([math]::Round($p.WorkingSet64/1MB))MB" | Out-File -Append $log
+            $p.Kill()
+            "killed" | Out-File -Append $log
+          }
+          foreach ($f in @($outF, $errF)) {
+            "--- $(Split-Path $f -Leaf) ($(if (Test-Path $f) {(Get-Item $f).Length} else {'missing'}))" | Out-File -Append $log
+            if (Test-Path $f) { Get-Content $f | Out-File -Append $log }
+          }
+          "--- user data" | Out-File -Append $log
+          Get-ChildItem "$env:APPDATA\Godot" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+            "$($_.FullName.Replace($env:APPDATA,'')) $($_.Length)"
+          } | Out-File -Append $log
+          $steps = "$env:APPDATA\Godot\app_userdata\RenderProbe"
+          if (Test-Path $steps) {
+            Copy-Item "$steps\*" verify-out/ -ErrorAction SilentlyContinue
+            if (Test-Path "$steps\steps.txt") { "--- steps.txt"; Get-Content "$steps\steps.txt" } | Out-File -Append $log
+            if (Test-Path "$steps\perf.txt") { "--- perf.txt"; Get-Content "$steps\perf.txt" } | Out-File -Append $log
+            if (Test-Path "$steps\shot.png") { Copy-Item "$steps\shot.png" verify-out/shot_from_game.png; "shot copied" | Out-File -Append $log }
+          }
+          "end $(Get-Date -Format o)" | Out-File -Append $log
       - name: Commit results back
+        if: always()
         shell: pwsh
         run: |
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
-          git rm -r -q --ignore-unmatch verify-out
           git add -A verify-out
-          git commit -m "ci: diagnostic results" -q
+          git commit -m "ci: game run report" -q
           git pull --rebase -q
           git push
