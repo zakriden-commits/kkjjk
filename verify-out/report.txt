@@ -1,0 +1,13 @@
+MARK_START
+ Volume in drive D is Temporary Storage
+ Volume Serial Number is 82CA-E2E7
+
+ Directory of D:\a\kkjjk\kkjjk\ci-out\delivery
+
+12/10/2026  09:47 PM    <DIR>          .
+12/10/2026  09:47 PM    <DIR>          ..
+12/10/2026  09:47 PM         4,821,064 D3D12Core.dll
+12/10/2026  09:47 PM        83,778,584 StubGame.exe
+               2 File(s)     88,599,648 bytes
+               2 Dir(s)  157,364,695,040 bytes free
+MARK_LAUNCH
