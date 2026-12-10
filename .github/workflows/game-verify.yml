@@ -18,35 +18,36 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
-          function W($m) { $m | Out-File -Append -Encoding utf8 $log }
-          W "start $(Get-Date -Format o)"
-          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-          W "exe=$exe size=$((Get-Item $exe).Length)"
-          # NOTE: no -RedirectStandardOutput/-RedirectStandardError: redirecting
-          # the pipes makes Start-Process wait on a GUI app forever.
-          $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized `
-                 -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","900")
-          W "launched pid=$($p.Id)"
-          Start-Sleep -Seconds 10
-          W "after 10s hasExited=$($p.HasExited)"
-          if ($p.HasExited) { W "exitcode=$($p.ExitCode)" }
-          Start-Sleep -Seconds 50
-          W "after 60s hasExited=$($p.HasExited)"
-          try { W ("rss=" + [math]::Round((Get-Process -Id $p.Id -ErrorAction Stop).WorkingSet64/1MB) + "MB") } catch { W "process gone" }
-          $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
-          W "userdir=$base exists=$(Test-Path $base)"
-          if (Test-Path $base) {
-            Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
-            foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
-              $f = Join-Path $base $n
-              if (Test-Path $f) { W "--- $n"; W ((Get-Content $f) -join "`n") }
+          $ErrorActionPreference = "Continue"
+          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
+          try {
+            W "start $(Get-Date -Format o)"
+            $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+            W "exe=$exe size=$((Get-Item $exe).Length)"
+            W "attempt Start-Process"
+            $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","900") -ErrorAction Stop
+            W "launched pid=$($p.Id)"
+            Start-Sleep -Seconds 10
+            W "after10 hasExited=$($p.HasExited)"
+            Start-Sleep -Seconds 50
+            W "after60 hasExited=$($p.HasExited)"
+            if (-not $p.HasExited) { W ("rss=" + [math]::Round((Get-Process -Id $p.Id).WorkingSet64/1MB) + "MB") }
+            elseif ($p.HasExited) { W "exitcode=$($p.ExitCode)" }
+            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
+            W "userdir=$base exists=$(Test-Path $base)"
+            if (Test-Path $base) {
+              Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
+              foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
+                $f = Join-Path $base $n
+                if (Test-Path $f) { W "--- $n"; W ((Get-Content $f -Raw)) }
+              }
+              if (Test-Path (Join-Path $base "shot.png")) { Copy-Item (Join-Path $base "shot.png") "verify-out\shot_from_game.png" -Force; W "shot copied" }
             }
-            if (Test-Path (Join-Path $base "shot.png")) {
-              Copy-Item (Join-Path $base "shot.png") "verify-out\shot_from_game.png" -Force
-              W "shot.png copied"
-            }
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; W "killed" }
+          } catch {
+            W "EXCEPTION: $($_.Exception.GetType().FullName): $($_.Exception.Message)"
+            W "AT: $($_.InvocationInfo.PositionMessage)"
           }
-          try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; W "killed" } catch { W "already gone" }
           W "end $(Get-Date -Format o)"
       - name: Commit results back
         if: always()
