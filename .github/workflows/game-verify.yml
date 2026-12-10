@@ -37,18 +37,7 @@ jobs:
           TryExe "hello_gui" (Resolve-Path "ci-out\bisect\hello_gui.exe").Path $null
           TryExe "exported" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
           "hello.txt=$(if(Test-Path hello.txt){Get-Content hello.txt -Raw}else{'absent'})" | Out-File -Append -Encoding utf8 $log
-          "hello_gui.txt=$(if(Test-Path hello_gui.txt){Get-Content hello_gui.txt -Raw}else{'absent'})" | Out-File -Append -Encoding utf8 $log
-          python -c "import sys;print(sys.version)" *> $null
-          if (Get-Command python -ErrorAction SilentlyContinue) {
-            python - $log <<'PY'
-import struct, sys
-log = sys.argv[1]
-for p in [r"ci-out\bisect\hello_console.exe", r"ci-out\delivery\StubGame.exe"]:
-    d = open(p,'rb').read(4096)
-    pe = struct.unpack_from('<I', d, 0x3c)[0]
-    print(p, 'magic', hex(struct.unpack_from('<H', d, pe+24)[0]), 'nsec', struct.unpack_from('<H', d, pe+6)[0], 'SizeOfImage', hex(struct.unpack_from('<I', d, pe+24+56)[0]))
-PY
-          }
+          "hello_gui.txt=" + (if (Test-Path hello_gui.txt) { (Get-Content hello_gui.txt -Raw) } else { 'absent' }) | Out-File -Append -Encoding utf8 $log
           "bisect end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
       - name: Commit results back
