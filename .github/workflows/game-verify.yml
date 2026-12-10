@@ -8,25 +8,18 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 20
+    timeout-minutes: 25
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Size vs content bisect
+      - name: Bisect why the loader rejects our PE
         shell: pwsh
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = Join-Path $PWD "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
-          "bisect start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          W ("sha Template.exe " + (Get-FileHash "ci-out\delivery\Template.exe" -Algorithm SHA256).Hash.ToLower())
-          W ("sha hello " + (Get-FileHash "ci-out\bisect\hello_console.exe" -Algorithm SHA256).Hash.ToLower())
-          # 1) same tiny exe, padded to ~80 MB of zeros -> is raw size the problem?
-          Copy-Item "ci-out\bisect\hello_console.exe" "bigtest.exe" -Force
-          $fs = [System.IO.File]::Open("bigtest.exe", [System.IO.FileMode]::Append)
-          $fs.SetLength(83886080); $fs.Close()
-          W "bigtest size=$((Get-Item bigtest.exe).Length)"
+          "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
           function TryNative($label, $path, $a) {
             try {
               $psi = New-Object System.Diagnostics.ProcessStartInfo
@@ -34,22 +27,48 @@ jobs:
               $psi.WorkingDirectory = (Split-Path (Resolve-Path $path).Path)
               if ($a) { $psi.Arguments = ($a -join " ") }
               $p = [System.Diagnostics.Process]::Start($psi)
-              W "NATIVE $label : pid=$($p.Id) started"
-              try { if (-not $p.WaitForExit(20000)) { $p.Kill(); W "  $label still running -> killed" } else { W "  $label exit=$($p.ExitCode)" } } catch {}
+              $ok = $p.WaitForExit(25000)
+              if ($ok) { return "OK exit=$($p.ExitCode)" } else { try { $p.Kill() } catch {}; return "OK running" }
             } catch [System.ComponentModel.Win32Exception] {
-              W "NATIVE $label : Win32 native=$($_.Exception.NativeErrorCode) msg=$($_.Exception.Message)"
-            } catch {
-              W "NATIVE $label : $($_.Exception.GetType().Name) $($_.Exception.Message)"
-            }
+              return "FAIL native=$($_.Exception.NativeErrorCode)"
+            } catch { return "FAIL $($_.Exception.GetType().Name) $($_.Exception.Message)" }
           }
-          TryNative "hello" "ci-out\bisect\hello_console.exe" @()
-          TryNative "bigtest" "bigtest.exe" @()
-          TryNative "template" "ci-out\delivery\Template.exe" @("--version")
-          TryNative "game" "ci-out\delivery\StubGame.exe" @("--version")
-          # 2) call operator path (different error text than Start-Process)
-          W "--- call operator"
-          try { $o = & "ci-out\delivery\Template.exe" --version 2>&1 | Out-String; W "call-ok: $o" } catch { W "call-err: $($_.Exception.Message)" }
-          W "bisect end $(Get-Date -Format o)"
+          # control: official 110 MB Godot editor (same release we know renders on this image)
+          try {
+            curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+            Expand-Archive godot.zip -DestinationPath C:\godot -Force
+            $big = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+            if ($big) { W ("official-big  " + (Get-Item $big).Length + " -> " + (TryNative "official-big" $big @("--version"))) }
+            else { W "official-big missing: " + ((Get-ChildItem C:\godot | Select-Object -ExpandProperty Name) -join ",") }
+          } catch { W "official download failed: $($_.Exception.Message)" }
+          W ("small hello    -> " + (TryNative "hello" "ci-out\bisect\hello_console.exe" @()))
+          W ("small export   -> " + (TryNative "va_export" "ci-out\bisect\va_export.exe" @()))
+          W ("small strip    -> " + (TryNative "va_strip" "ci-out\bisect\va_strip.exe" @()))
+          W ("small emutls   -> " + (TryNative "va_tls" "ci-out\bisect\va_tls.exe" @()))
+          W ("TEMPLATE as-is -> " + (TryNative "template" "ci-out\delivery\Template.exe" @("--version")))
+          # patched copies are generated on the runner to keep the repo small
+          & python -c @"
+import struct
+src = r'ci-out\delivery\Template.exe'
+d = bytearray(open(src,'rb').read())
+pe = struct.unpack_from('<I', d, 0x3c)[0]
+opt = pe + 24
+names = {0:'export',2:'rsrc',6:'debug',9:'tls',12:'iat'}
+for idx, nm in names.items():
+    x = bytearray(d)
+    struct.pack_into('<II', x, opt + 112 + idx*8, 0, 0)
+    open('p_no' + nm + '.exe','wb').write(bytes(x))
+# rename the api-ms-win-crt-private import to KERNEL32 (same in-place buffer)
+i = bytes(d).find(b'api-ms-win-crt-private-l1-1-0.dll')
+x = bytearray(d)
+x[i:i+32] = b'KERNEL32.dll'.ljust(32, b'\0')
+open('p_nocrtprivate.exe','wb').write(bytes(x))
+print('generated', sorted(__import__('os').listdir('.')))
+"@ 2>&1 | Out-File -Append -Encoding utf8 $log
+          foreach ($v in @("p_noexport","p_norsrc","p_nodebug","p_notls","p_noiat","p_nocrtprivate")) {
+            if (Test-Path "$v.exe") { W ("patched $v -> " + (TryNative $v "$PWD\$v.exe" @("--version"))) }
+          }
+          "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
       - name: Commit results back
         if: always()
@@ -59,6 +78,6 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: size-vs-content bisect"
+          git commit -m "ci: PE bisect results"
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
