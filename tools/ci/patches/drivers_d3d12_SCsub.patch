@@ -1,0 +1,11 @@
+--- /tmp/godot_ref/drivers/d3d12/SCsub	2026-08-17 01:18:38.000000000 +0000
++++ /tmp/godot472/drivers/d3d12/SCsub	2026-12-10 17:36:46.105175156 +0000
+@@ -111,6 +111,8 @@
+ mesa_ver = Path(mesa_absdir + "/VERSION.info")
+ if not mesa_ver.is_file():
+     mesa_ver = Path(mesa_absdir + "/VERSION")
++if not mesa_ver.is_file():  # Local: MSVC-flavoured archive keeps it one level up.
++    mesa_ver = Path(mesa_libs + "/VERSION.info")
+ 
+ match = re.match(r"([0-9]*).([0-9]*).([0-9]*)-?([0-9.+]*)", mesa_ver.read_text().strip())
+ if (

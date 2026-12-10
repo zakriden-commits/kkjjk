@@ -1,0 +1,15 @@
+--- /tmp/godot_ref/thirdparty/glslang/SPIRV/doc.cpp	2026-08-17 01:18:38.000000000 +0000
++++ /tmp/godot472/thirdparty/glslang/SPIRV/doc.cpp	2026-12-10 17:32:19.413480618 +0000
+@@ -41,6 +41,12 @@
+ // 2) Print documentation from this parameterization.
+ //
+ 
++// Sandbox build tweak (4 GB RAM): a giant generated switch table makes clang's
++// optimizer exceed memory here; OOM-killer aborts the build. Disable opt for TU.
++#if defined(__clang__)
++#pragma clang optimize off
++#endif
++
+ #include "doc.h"
+ #include "spvUtil.h"
+ 

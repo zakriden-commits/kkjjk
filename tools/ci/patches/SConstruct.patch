@@ -1,0 +1,22 @@
+--- /tmp/godot_ref/SConstruct	2026-08-17 01:18:38.000000000 +0000
++++ /tmp/godot472/SConstruct	2026-12-10 19:20:48.639654162 +0000
+@@ -638,6 +638,19 @@
+ env.Append(CXXFLAGS=env.get("cxxflags", "").split())
+ env.Append(CFLAGS=env.get("cflags", "").split())
+ env.Append(LINKFLAGS=env.get("linkflags", "").split())
++
++# LOCAL BUILD TWEAK (arena sandbox): Mesa's NIR archive is built by GCC and
++# references __emutls_get_address, which neither lld-link nor zig provides.
++# Link our own implementation (tools/ci/stubs/emutls_runtime.c).
++import os as _os
++_emutls = _os.getenv("GODOT_EMUTLS_OBJ", "")
++if _emutls and _os.path.exists(_emutls):
++    env.Append(LINKFLAGS=[_emutls])
++    print("LOCAL: linking emutls runtime:", _emutls)
++
++
++
++
+ env.Append(ASFLAGS=env.get("asflags", "").split())
+ env.Append(ARFLAGS=env.get("arflags", "").split())
+ env.Append(RCFLAGS=env.get("rcflags", "").split())

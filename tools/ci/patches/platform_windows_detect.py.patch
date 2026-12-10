@@ -1,0 +1,29 @@
+--- /tmp/godot_ref/platform/windows/detect.py	2026-08-17 01:18:38.000000000 +0000
++++ /tmp/godot472/platform/windows/detect.py	2026-12-10 19:27:51.113506637 +0000
+@@ -464,7 +464,6 @@
+         "wbemuuid",
+         "ntdll",
+         "hid",
+-        "mincore",
+     ]
+ 
+     if env.debug_features:
+@@ -861,7 +860,6 @@
+             "wbemuuid",
+             "ntdll",
+             "hid",
+-            "mincore",
+         ]
+     )
+ 
+@@ -959,6 +957,10 @@
+             env.Append(LIBPATH=[env["pix_path"] + "/bin/" + arch_subdir])
+             env.Append(LIBS=["WinPixEventRuntime"])
+ 
++        # Local build tweak: use the GCC-flavoured NIR archive (mingw ABI), the
++        # same flavour as the rest of this build. Its GCC emulated-TLS references
++        # are satisfied by tools/ci/stubs/emutls_runtime.c, passed in via
++        # GODOT_EMUTLS_OBJ (see SConstruct).
+         if env["use_llvm"] and os.path.exists(env["mesa_libs"] + "-" + env["arch"] + "-llvm"):
+             env.Append(LIBPATH=[env["mesa_libs"] + "-" + env["arch"] + "-llvm/bin"])
+         elif not env["use_llvm"] and os.path.exists(env["mesa_libs"] + "-" + env["arch"] + "-gcc"):
