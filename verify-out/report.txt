@@ -21,3 +21,11 @@ AT: At D:\a\_temp\763d3af0-9a86-4a30-b5be-22ef1a507cac.ps1:11 char:8
 +   $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized  …
 +        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 end 2026-12-10T22:19:12.3263493+00:00
+start 2026-12-10T22:25:26.4175623+00:00
+exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=83778584
+attempt Start-Process
+EXCEPTION: System.InvalidOperationException: This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
+AT: At D:\a\_temp\6794fff6-ac7e-47db-83be-55ded91a9ca8.ps1:11 char:8
++   $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized  …
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+end 2026-12-10T22:25:26.6939978+00:00
