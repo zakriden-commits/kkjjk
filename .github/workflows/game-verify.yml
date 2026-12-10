@@ -1,0 +1,22 @@
+name: Game verify (real run)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/**"]
+    paths: [".github/workflows/game-verify.yml", "ci-out/delivery/**"]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the delivered exe (D3D12 WARP), capture frames
+        shell: pwsh
+        run: |
+          $exe = "ci-out\delivery\StubGame.exe"
+          if (!(Test-Path $exe)) { Write-Output "NO EXE"; exit 1 }
+          & $exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 1200 2>&1 | Tee-Object run.txt
+          Write-Output "exit=$LASTEXITCODE"
+          Get-ChildItem -Recurse -Filter *.png | Select-Object FullName,Length
+          Get-ChildItem -Recurse -Filter *.txt | Select-Object FullName,Length
