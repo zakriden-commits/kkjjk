@@ -13,10 +13,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run the delivered exe (D3D12 WARP), capture frames
         shell: pwsh
+        continue-on-error: true
         run: |
           $exe = "ci-out\delivery\StubGame.exe"
-          if (!(Test-Path $exe)) { Write-Output "NO EXE"; exit 1 }
-          & $exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 1200 2>&1 | Tee-Object run.txt
-          Write-Output "exit=$LASTEXITCODE"
-          Get-ChildItem -Recurse -Filter *.png | Select-Object FullName,Length
-          Get-ChildItem -Recurse -Filter *.txt | Select-Object FullName,Length
+          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
+          "start $(Get-Date -Format o)" | Out-File verify-out/run.txt
+          if (!(Test-Path $exe)) { "NO EXE" | Out-File -Append verify-out/run.txt; exit 0 }
+          & $exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 1500 *>&1 | Tee-Object -Append verify-out/run.txt
+          "exit=$LASTEXITCODE" | Out-File -Append verify-out/run.txt
+          Get-ChildItem -Recurse -Filter *.png | ForEach-Object { "$($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
+          # collect per-user appdata artifacts (exported game writes to res:// inside the exe dir)
+          $appdataGame = "$env:APPDATA\Godot\app_userdata\RenderProbe"
+          if (Test-Path $appdataGame) { Copy-Item "$appdataGame\*" verify-out/ -ErrorAction SilentlyContinue }
+          Get-ChildItem verify-out | Select-Object Name,Length
+      - name: Commit results back
+        shell: pwsh
+        run: |
+          git config user.name "ci-agent"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A verify-out
+          git commit -m "ci: game verify results" -q
+          git pull --rebase -q
+          git push
