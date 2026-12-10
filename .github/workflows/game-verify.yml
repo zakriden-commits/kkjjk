@@ -25,10 +25,6 @@ jobs:
           (Get-ChildItem . | Select-Object -ExpandProperty Name) -join "," | Out-File -Append -Encoding utf8 $log
           W "tools/templates: " + ((Get-ChildItem tools\templates -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ",")
           W "git-head=" + (git log --oneline -1 2>&1)
-          try {
-            & python -c "import lzma;d=lzma.open(r'tools/templates/windows_release_x86_64_d3d12.exe.xz','rb').read();open(r'template.exe','wb').write(d);print('xz-ok',len(d))" 2>&1 | Out-File -Append -Encoding utf8 $log
-            W "template size=$((Get-Item template.exe).Length)"
-          } catch { W "EXTRACT FAILED: $($_.Exception.Message)" }
           try { Copy-Item ci-out\delivery\D3D12Core.dll . -Force; W "dll copied" } catch { W "dll copy failed: $($_.Exception.Message)" }
           function TryExe($label, $path, $a) {
             try {
@@ -43,8 +39,8 @@ jobs:
               if ($inner) { W "   inner=$($inner.GetType().FullName) native=$($inner.NativeErrorCode) msg=$($inner.Message)" }
             }
           }
-          TryExe "template-version" (Resolve-Path template.exe).Path @("--version")
-          TryExe "template-headless" (Resolve-Path template.exe).Path @("--headless","--quit")
+          TryExe "template-version" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--version")
+          TryExe "template-headless" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--headless","--quit")
           TryExe "game-version" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
           "probe end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
