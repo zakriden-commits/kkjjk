@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 20
+    timeout-minutes: 10
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,31 +17,33 @@ jobs:
         run: |
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v DontShowUI /t REG_DWORD /d 1 /f >nul
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v Disabled /t REG_DWORD /d 1 /f >nul
-      - name: Run exported game
-        shell: cmd
+      - name: Launch game detached
+        shell: pwsh
+        timeout-minutes: 2
         run: |
-          mkdir verify-out 2>nul
-          echo MARK_START> verify-out\report.txt
-          dir ci-out\delivery >> verify-out\report.txt 2>&1
-          echo MARK_LAUNCH>> verify-out\report.txt
-          start "" /min ci-out\delivery\StubGame.exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 900
-          echo MARK_LAUNCHED_%ERRORLEVEL%>> verify-out\report.txt
-          timeout /t 75 /nobreak >nul
-          echo MARK_AFTER_75S>> verify-out\report.txt
-          tasklist /fi "imagename eq StubGame.exe" >> verify-out\report.txt 2>&1
-          echo MARK_APPDATA>> verify-out\report.txt
+          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
+          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+          $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized `
+               -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","1200")
+          Start-Sleep -Seconds 5
+          "launched pid=$($p.Id) hasExited=$($p.HasExited)" | Out-File verify-out/report.txt
+      - name: Wait and collect
+        shell: cmd
+        timeout-minutes: 4
+        run: |
+          timeout /t 70 /nobreak >nul
+          echo === after-75s >> verify-out\report.txt
+          tasklist /fi "imagename eq StubGame.exe" | findstr /i stubgame >> verify-out\report.txt
+          echo === appdata >> verify-out\report.txt
           dir /s /b "%APPDATA%\Godot" >> verify-out\report.txt 2>&1
-          if exist "%APPDATA%\Godot\app_userdata\RenderProbe\steps.txt" type "%APPDATA%\Godot\app_userdata\RenderProbe\steps.txt" >> verify-out\report.txt
-          if exist "%APPDATA%\Godot\app_userdata\RenderProbe\perf.txt" type "%APPDATA%\Godot\app_userdata\RenderProbe\perf.txt" >> verify-out\report.txt
-          if exist "%APPDATA%\Godot\app_userdata\RenderProbe\gpu.txt" type "%APPDATA%\Godot\app_userdata\RenderProbe\gpu.txt" >> verify-out\report.txt
+          for %%f in (steps.txt perf.txt gpu.txt) do if exist "%APPDATA%\Godot\app_userdata\RenderProbe\%%f" (echo === %%f & type "%APPDATA%\Godot\app_userdata\RenderProbe\%%f") >> verify-out\report.txt 2>&1
           copy /y "%APPDATA%\Godot\app_userdata\RenderProbe\shot.png" verify-out\shot_from_game.png >nul 2>&1
-          echo MARK_KILL>> verify-out\report.txt
           taskkill /f /im StubGame.exe >> verify-out\report.txt 2>&1
-          echo MARK_END>> verify-out\report.txt
-          type verify-out\report.txt
+          echo === done >> verify-out\report.txt
       - name: Commit results back
         if: always()
         shell: cmd
+        timeout-minutes: 2
         run: |
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
