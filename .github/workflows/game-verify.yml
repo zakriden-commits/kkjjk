@@ -8,25 +8,38 @@ permissions:
   contents: write
 jobs:
   verify:
+    timeout-minutes: 12
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Probe
+      - name: Disable Windows Error Reporting dialogs
         shell: cmd
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v DontShowUI /t REG_DWORD /d 1 /f
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v Disabled /t REG_DWORD /d 1 /f
+      - name: Probe
+        shell: pwsh
         continue-on-error: true
         run: |
-          mkdir verify-out 2>nul
-          echo step-start> verify-out\run.txt
-          dir ci-out\delivery >> verify-out\run.txt 2>&1
-          echo ---run-headless--- >> verify-out\run.txt
-          ci-out\delivery\StubGame.exe --headless --quit-after 60 >> verify-out\run.txt 2>&1
-          echo exit-headless=%ERRORLEVEL% >> verify-out\run.txt
-          echo ---run-d3d12--- >> verify-out\run.txt
-          ci-out\delivery\StubGame.exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 1500 >> verify-out\run.txt 2>&1
-          echo exit-d3d12=%ERRORLEVEL% >> verify-out\run.txt
-          echo ---files--- >> verify-out\run.txt
-          dir /s /b *.png *.txt 2>nul >> verify-out\run.txt
-          echo step-end>> verify-out\run.txt
+          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
+          "step-start" | Out-File verify-out/run.txt
+          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+          $out = Start-Job -ScriptBlock {
+            param($e)
+            & $e --rendering-driver d3d12 --resolution 1280x720 --quit-after 1500 2>&1
+          } -ArgumentList $exe
+          if (Wait-Job $out -Timeout 240) {
+            "process finished" | Out-File -Append verify-out/run.txt
+          } else {
+            "TIMEOUT after 240s - killing" | Out-File -Append verify-out/run.txt
+            Stop-Job $out
+            Get-Process StubGame -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+          Receive-Job $out 2>&1 | Out-File -Append verify-out/run.txt
+          "--- files" | Out-File -Append verify-out/run.txt
+          Get-ChildItem -Recurse -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "png $($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
+          $ad = "$env:APPDATA\Godot\app_userdata\RenderProbe"
+          if (Test-Path $ad) { Copy-Item "$ad\*" verify-out/ -ErrorAction SilentlyContinue; "appdata copied" | Out-File -Append verify-out/run.txt }
       - name: Commit results back
         shell: pwsh
         run: |
