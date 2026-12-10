@@ -16,6 +16,7 @@ func _process(delta: float) -> void:
 	if frames == 12:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("res://shot.png")
+		print("PERF ", FileAccess.get_file_as_string("res://perf.txt").replace("\n", " | "))
 		print("SHOT_SAVED ", img.get_width(), "x", img.get_height())
 		var r := RenderingServer.get_video_adapter_name()
 		var api := RenderingServer.get_video_adapter_api_version()
@@ -32,6 +33,7 @@ var _frames := 0
 var _t := 0.0
 
 func _ready() -> void:
+	print("PROBE_READY")
 	var d := FileAccess.open("res://perf.txt", FileAccess.WRITE)
 	d.store_string("adapter_name=%s\napi=%s\nrenderer=%s\n" % [
 		RenderingServer.get_video_adapter_name(),
