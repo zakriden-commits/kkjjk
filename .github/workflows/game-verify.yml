@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 12
+    timeout-minutes: 15
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,40 +17,32 @@ jobs:
         run: |
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v DontShowUI /t REG_DWORD /d 1 /f
           reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v Disabled /t REG_DWORD /d 1 /f
-      - name: Probe
-        shell: pwsh
+      - name: Diagnose
+        shell: cmd
         continue-on-error: true
         run: |
-          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          "step-start $(Get-Date -Format o)" | Out-File verify-out/run.txt
-          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-          "exe=$exe size=$((Get-Item $exe).Length)" | Out-File -Append verify-out/run.txt
-          $job = Start-Job -ScriptBlock { param($e) & $e --rendering-driver d3d12 --resolution 1280x720 2>&1 } -ArgumentList $exe
-          $done = Wait-Job $job -Timeout 200
-          if ($done) { "process exited" | Out-File -Append verify-out/run.txt }
-          else {
-            "still running after 200s (game loop alive)" | Out-File -Append verify-out/run.txt
-            Get-Process StubGame -ErrorAction SilentlyContinue | ForEach-Object { "pid $($_.Id) rss=$([math]::Round($_.WorkingSet64/1MB))MB" } | Out-File -Append verify-out/run.txt
-            Get-Process StubGame -ErrorAction SilentlyContinue | Stop-Process -Force
-          }
-          Receive-Job $job 2>&1 | Out-File -Append verify-out/run.txt
-          Remove-Job $job -Force -ErrorAction SilentlyContinue
-          "--- user data" | Out-File -Append verify-out/run.txt
-          $ad = "$env:APPDATA\Godot\app_userdata\RenderProbe"
-          "appdata=$ad exists=$(Test-Path $ad)" | Out-File -Append verify-out/run.txt
-          if (Test-Path $ad) {
-            Get-ChildItem $ad | ForEach-Object { "$($_.Name) $($_.Length)" } | Out-File -Append verify-out/run.txt
-            Copy-Item "$ad\*" verify-out/ -ErrorAction SilentlyContinue
-            Get-ChildItem $ad -Filter *.txt | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName } | Out-File -Append verify-out/run.txt
-          }
-          Get-ChildItem -Recurse -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "png $($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
-          "step-end" | Out-File -Append verify-out/run.txt
+          mkdir verify-out 2>nul
+          echo === step-start > verify-out\diag.txt
+          dir ci-out\delivery >> verify-out\diag.txt 2>&1
+          echo === version >> verify-out\diag.txt
+          ci-out\delivery\StubGame.exe --version >> verify-out\diag.txt 2>&1
+          echo version_exit=%ERRORLEVEL% >> verify-out\diag.txt
+          echo === headless >> verify-out\diag.txt
+          ci-out\delivery\StubGame.exe --headless --quit-after 10 >> verify-out\diag.txt 2>&1
+          echo headless_exit=%ERRORLEVEL% >> verify-out\diag.txt
+          echo === d3d12 verbose >> verify-out\diag.txt
+          ci-out\delivery\StubGame.exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 90 --verbose >> verify-out\diag.txt 2>&1
+          echo d3d12_exit=%ERRORLEVEL% >> verify-out\diag.txt
+          echo === files >> verify-out\diag.txt
+          dir "%APPDATA%\Godot" /s /b 2>nul >> verify-out\diag.txt
+          echo === step-end >> verify-out\diag.txt
       - name: Commit results back
         shell: pwsh
         run: |
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
+          git rm -r -q --ignore-unmatch verify-out
           git add -A verify-out
-          git commit -m "ci: game verify results" -q
+          git commit -m "ci: diagnostic results" -q
           git pull --rebase -q
           git push
