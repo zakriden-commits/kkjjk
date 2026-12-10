@@ -1,1 +1,2 @@
-exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=72008696
+step-start
+process finished
