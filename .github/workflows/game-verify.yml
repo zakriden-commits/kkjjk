@@ -12,28 +12,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Probe
-        shell: pwsh
+        shell: cmd
         continue-on-error: true
         run: |
-          $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-          New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          "exe=$exe size=$((Get-Item $exe).Length)" | Out-File verify-out/run.txt
-          Get-Command $exe | Out-Null
-          foreach ($mode in @("headless","d3d12")) {
-            $argv = if ($mode -eq "headless") { @("--headless","--quit-after","60") } else { @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","2000") }
-            $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru -Wait -NoNewWindow `
-                   -RedirectStandardOutput "verify-out/stdout_$mode.txt" -RedirectStandardError "verify-out/stderr_$mode.txt"
-            "mode=$mode exitcode=$($p.ExitCode)" | Out-File -Append verify-out/run.txt
-            Get-Content "verify-out/stdout_$mode.txt" -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
-            Get-Content "verify-out/stderr_$mode.txt" -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
-          }
-          # Try the Windows subsystem (GUI) variant: some errors only show there
-          "---- listing" | Out-File -Append verify-out/run.txt
-          Get-ChildItem verify-out | Select-Object Name,Length | Out-String | Out-File -Append verify-out/run.txt
-          $appdataGame = "$env:APPDATA\Godot\app_userdata\RenderProbe"
-          if (Test-Path $appdataGame) { Copy-Item "$appdataGame\*" verify-out/ -ErrorAction SilentlyContinue }
-          Get-Content verify-out/stderr_headless.txt -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
-          Get-Content verify-out/stdout_headless.txt -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
+          mkdir verify-out 2>nul
+          echo step-start> verify-out\run.txt
+          dir ci-out\delivery >> verify-out\run.txt 2>&1
+          echo ---run-headless--- >> verify-out\run.txt
+          ci-out\delivery\StubGame.exe --headless --quit-after 60 >> verify-out\run.txt 2>&1
+          echo exit-headless=%ERRORLEVEL% >> verify-out\run.txt
+          echo ---run-d3d12--- >> verify-out\run.txt
+          ci-out\delivery\StubGame.exe --rendering-driver d3d12 --resolution 1280x720 --quit-after 1500 >> verify-out\run.txt 2>&1
+          echo exit-d3d12=%ERRORLEVEL% >> verify-out\run.txt
+          echo ---files--- >> verify-out\run.txt
+          dir /s /b *.png *.txt 2>nul >> verify-out\run.txt
+          echo step-end>> verify-out\run.txt
       - name: Commit results back
         shell: pwsh
         run: |
