@@ -8,47 +8,44 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 12
+    timeout-minutes: 15
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run game (detached, no redirection) and collect
+      - name: Loader diagnosis
         shell: pwsh
         timeout-minutes: 8
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
-          $ErrorActionPreference = "Continue"
-          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
-          try {
-            W "start $(Get-Date -Format o)"
-            $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-            W "exe=$exe size=$((Get-Item $exe).Length)"
-            W "attempt Start-Process"
-            $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","900") -ErrorAction Stop
-            W "launched pid=$($p.Id)"
-            Start-Sleep -Seconds 10
-            W "after10 hasExited=$($p.HasExited)"
-            Start-Sleep -Seconds 50
-            W "after60 hasExited=$($p.HasExited)"
-            if (-not $p.HasExited) { W ("rss=" + [math]::Round((Get-Process -Id $p.Id).WorkingSet64/1MB) + "MB") }
-            elseif ($p.HasExited) { W "exitcode=$($p.ExitCode)" }
-            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
-            W "userdir=$base exists=$(Test-Path $base)"
-            if (Test-Path $base) {
-              Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
-              foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
-                $f = Join-Path $base $n
-                if (Test-Path $f) { W "--- $n"; W ((Get-Content $f -Raw)) }
-              }
-              if (Test-Path (Join-Path $base "shot.png")) { Copy-Item (Join-Path $base "shot.png") "verify-out\shot_from_game.png" -Force; W "shot copied" }
+          "diag start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          # 1) Download the stock Godot 4.7.2 Windows editor that we know runs on this image.
+          curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          Expand-Archive godot.zip -DestinationPath C:\godot -Force
+          $stock = (Get-ChildItem C:\godot\Godot*.exe)[0].FullName
+          "stock=$stock size=$((Get-Item $stock).Length)" | Out-File -Append -Encoding utf8 $log
+          # 2) Our custom template, exactly as shipped (no pck appended).
+          curl.exe -sSL -o tmpl.xz https://raw.githubusercontent.com/zakriden-commits/kkjjk/arena/57ad7818-kkjjk/tools/templates/windows_release_x86_64_d3d12.exe.xz
+          "tmpl_xz=$((Get-Item tmpl.xz).Length)" | Out-File -Append -Encoding utf8 $log
+          # 3) Exported game.
+          $game = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+          function TryExe($label, $path) {
+            try {
+              $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList @("--version")
+              $ok = $p.WaitForExit(60000)
+              "TRY $label : launched pid=$($p.Id) exited=$ok code=$($p.ExitCode)" | Out-File -Append -Encoding utf8 $log
+              if (-not $ok) { $p.Kill() }
+            } catch {
+              $ex = $_.Exception
+              $inner = $ex.InnerException
+              "TRY $label : FAILED $($ex.GetType().Name): $($ex.Message)" | Out-File -Append -Encoding utf8 $log
+              if ($inner) { "   inner: $($inner.GetType().FullName): $($inner.Message) (native=$($inner.NativeErrorCode) hr=$($inner.HResult))" | Out-File -Append -Encoding utf8 $log }
             }
-            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; W "killed" }
-          } catch {
-            W "EXCEPTION: $($_.Exception.GetType().FullName): $($_.Exception.Message)"
-            W "AT: $($_.InvocationInfo.PositionMessage)"
           }
-          W "end $(Get-Date -Format o)"
+          TryExe "stock" $stock
+          TryExe "exported" $game
+          "diag end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
+          Get-Content $log
       - name: Commit results back
         if: always()
         shell: pwsh
@@ -57,6 +54,6 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: game run report"
+          git commit -m "ci: loader diagnosis" 
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
