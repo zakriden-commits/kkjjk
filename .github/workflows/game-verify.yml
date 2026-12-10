@@ -22,24 +22,29 @@ jobs:
         continue-on-error: true
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          "step-start" | Out-File verify-out/run.txt
+          "step-start $(Get-Date -Format o)" | Out-File verify-out/run.txt
           $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
-          $out = Start-Job -ScriptBlock {
-            param($e)
-            & $e --rendering-driver d3d12 --resolution 1280x720 --quit-after 1500 2>&1
-          } -ArgumentList $exe
-          if (Wait-Job $out -Timeout 240) {
-            "process finished" | Out-File -Append verify-out/run.txt
-          } else {
-            "TIMEOUT after 240s - killing" | Out-File -Append verify-out/run.txt
-            Stop-Job $out
+          "exe=$exe size=$((Get-Item $exe).Length)" | Out-File -Append verify-out/run.txt
+          $job = Start-Job -ScriptBlock { param($e) & $e --rendering-driver d3d12 --resolution 1280x720 2>&1 } -ArgumentList $exe
+          $done = Wait-Job $job -Timeout 200
+          if ($done) { "process exited" | Out-File -Append verify-out/run.txt }
+          else {
+            "still running after 200s (game loop alive)" | Out-File -Append verify-out/run.txt
+            Get-Process StubGame -ErrorAction SilentlyContinue | ForEach-Object { "pid $($_.Id) rss=$([math]::Round($_.WorkingSet64/1MB))MB" } | Out-File -Append verify-out/run.txt
             Get-Process StubGame -ErrorAction SilentlyContinue | Stop-Process -Force
           }
-          Receive-Job $out 2>&1 | Out-File -Append verify-out/run.txt
-          "--- files" | Out-File -Append verify-out/run.txt
-          Get-ChildItem -Recurse -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "png $($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
+          Receive-Job $job 2>&1 | Out-File -Append verify-out/run.txt
+          Remove-Job $job -Force -ErrorAction SilentlyContinue
+          "--- user data" | Out-File -Append verify-out/run.txt
           $ad = "$env:APPDATA\Godot\app_userdata\RenderProbe"
-          if (Test-Path $ad) { Copy-Item "$ad\*" verify-out/ -ErrorAction SilentlyContinue; "appdata copied" | Out-File -Append verify-out/run.txt }
+          "appdata=$ad exists=$(Test-Path $ad)" | Out-File -Append verify-out/run.txt
+          if (Test-Path $ad) {
+            Get-ChildItem $ad | ForEach-Object { "$($_.Name) $($_.Length)" } | Out-File -Append verify-out/run.txt
+            Copy-Item "$ad\*" verify-out/ -ErrorAction SilentlyContinue
+            Get-ChildItem $ad -Filter *.txt | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName } | Out-File -Append verify-out/run.txt
+          }
+          Get-ChildItem -Recurse -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object { "png $($_.FullName) $($_.Length)" } | Out-File -Append verify-out/run.txt
+          "step-end" | Out-File -Append verify-out/run.txt
       - name: Commit results back
         shell: pwsh
         run: |
