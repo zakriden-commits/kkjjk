@@ -1,2 +1,3 @@
-step-start
-process finished
+step-start 2026-12-10T21:21:04.7560543+00:00
+exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=83778584
+process exited
