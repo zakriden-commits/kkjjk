@@ -1,4 +1,9 @@
-probe start 2026-12-10T23:08:40.7416103+00:00
+probe start 2026-12-10T23:13:50.6286335+00:00
+pwd=D:\a\kkjjk\kkjjk
+ref=refs/heads/arena/57ad7818-kkjjk repo=zakriden-commits/kkjjk sha=85cecf4f0bdd27db893574a591adbfa24d9e0ce3
+.github,ci-out,ci-probe,d3d12-deps,deps,game,public,tools,verify-out,.gitignore,package-lock.json,package.json,PROMPT_DENI_ISLAM.md,README.md,server.js
+tools/templates: 
+git-head=
 Traceback (most recent call last):
   File "<string>", line 1, in <module>
   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\lzma.py", line 309, in open
