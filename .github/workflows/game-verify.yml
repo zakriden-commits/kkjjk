@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/**"]
-    paths: [".github/workflows/game-verify.yml", "ci-out/**", "tools/templates/**"]
+    paths: [".github/workflows/game-verify.yml", "ci-out/**"]
 permissions:
   contents: write
 jobs:
@@ -12,37 +12,65 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Pristine template vs exported
+      - name: Deep loader diagnosis
         shell: pwsh
         timeout-minutes: 12
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
-          "probe start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          W "pwd=$PWD"
-          W "ref=$env:GITHUB_REF repo=$env:GITHUB_REPOSITORY sha=$env:GITHUB_SHA"
-          (Get-ChildItem . | Select-Object -ExpandProperty Name) -join "," | Out-File -Append -Encoding utf8 $log
-          W "tools/templates: " + ((Get-ChildItem tools\templates -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ",")
-          W "git-head=" + (git log --oneline -1 2>&1)
-          try { Copy-Item ci-out\delivery\D3D12Core.dll . -Force; W "dll copied" } catch { W "dll copy failed: $($_.Exception.Message)" }
-          function TryExe($label, $path, $a) {
+          "diag start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          foreach ($f in @("ci-out\delivery\Template.exe","ci-out\delivery\StubGame.exe","ci-out\bisect\hello_console.exe")) {
+            if (Test-Path $f) { W ("sha256 " + $f + " " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() + " size=" + (Get-Item $f).Length) }
+          }
+          W "--- pe parse"
+          & python -c @"
+import struct,sys
+for p in [r'ci-out\bisect\hello_console.exe', r'ci-out\delivery\Template.exe', r'ci-out\delivery\StubGame.exe']:
+    d=open(p,'rb').read()
+    pe=struct.unpack_from('<I',d,0x3c)[0]
+    mach,nsec=struct.unpack_from('<HH',d,pe+4)
+    opt=pe+24
+    magic=struct.unpack_from('<H',d,opt)[0]
+    img=struct.unpack_from('<I',d,opt+56)[0]
+    hdr=struct.unpack_from('<I',d,opt+60)[0]
+    sa=struct.unpack_from('<I',d,opt+32)[0]
+    fa=struct.unpack_from('<I',d,opt+36)[0]
+    sub=struct.unpack_from('<H',d,opt+68)[0]
+    tbl=opt+struct.unpack_from('<H',d,pe+20)[0]
+    ends=[]
+    print(p,'machine',hex(mach),'nsec',nsec,'magic',hex(magic),'subsys',sub,'sectalign',hex(sa),'filealign',hex(fa),'imgsize',hex(img),'hdr',hex(hdr),'file',hex(len(d)))
+    for i in range(nsec):
+        o=tbl+40*i
+        nm=d[o:o+8].rstrip(b'\0')
+        vs,va,rs,rp=struct.unpack_from('<IIII',d,o+8)
+        ends.append(va+max(vs,rs))
+        print('   ',nm,hex(va),hex(vs),hex(rp),hex(rs))
+    print('   max_end',hex(max(ends)),'declared',hex(img),'OK' if img>=max(ends) else 'TOO SMALL')
+"@ 2>&1 | Out-File -Append -Encoding utf8 $log
+          W "--- launches"
+          function TryNative($label, $path, $a) {
             try {
-              if ($a) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $a -WorkingDirectory $PWD }
-              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory $PWD }
-              $ok = $p.WaitForExit(90000)
-              W "TRY $label : pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode}else{'n/a'})"
-              if (-not $ok) { try { $p.Kill() } catch {} }
+              $psi = New-Object System.Diagnostics.ProcessStartInfo
+              $psi.FileName = $path
+              $psi.UseShellExecute = $false
+              $psi.WorkingDirectory = (Split-Path $path)
+              if ($a) { $psi.Arguments = ($a -join " ") }
+              $p = [System.Diagnostics.Process]::Start($psi)
+              W "NATIVE $label : pid=$($p.Id) started"
+              try { $p.Kill() } catch {}
+            } catch [System.ComponentModel.Win32Exception] {
+              W "NATIVE $label : Win32Exception native=$($_.Exception.NativeErrorCode) msg=$($_.Exception.Message)"
             } catch {
-              $ex = $_.Exception; $inner = $ex.InnerException
-              W "TRY $label : FAILED $($ex.Message)"
-              if ($inner) { W "   inner=$($inner.GetType().FullName) native=$($inner.NativeErrorCode) msg=$($inner.Message)" }
+              W "NATIVE $label : $($_.Exception.GetType().Name) $($_.Exception.Message)"
             }
           }
-          TryExe "template-version" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--version")
-          TryExe "template-headless" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--headless","--quit")
-          TryExe "game-version" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
-          "probe end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
+          TryNative "hello" (Resolve-Path "ci-out\bisect\hello_console.exe").Path @()
+          TryNative "template" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--version")
+          TryNative "game" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
+          W "--- defender"
+          try { Get-MpThreatDetection -ErrorAction Stop | Select-Object -First 5 | ForEach-Object { W ("threat " + $_.Resources) } } catch { W "mp unavailable: $($_.Exception.Message)" }
+          "diag end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
       - name: Commit results back
         if: always()
@@ -52,6 +80,6 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: template vs exported probe"
+          git commit -m "ci: deep loader diagnosis"
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
