@@ -20,10 +20,12 @@ jobs:
           "exe=$exe size=$((Get-Item $exe).Length)" | Out-File verify-out/run.txt
           Get-Command $exe | Out-Null
           foreach ($mode in @("headless","d3d12")) {
-            $args = if ($mode -eq "headless") { @("--headless","--quit-after","60") } else { @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","2000") }
-            $p = Start-Process -FilePath $exe -ArgumentList $args -PassThru -Wait -NoNewWindow `
+            $argv = if ($mode -eq "headless") { @("--headless","--quit-after","60") } else { @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","2000") }
+            $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru -Wait -NoNewWindow `
                    -RedirectStandardOutput "verify-out/stdout_$mode.txt" -RedirectStandardError "verify-out/stderr_$mode.txt"
             "mode=$mode exitcode=$($p.ExitCode)" | Out-File -Append verify-out/run.txt
+            Get-Content "verify-out/stdout_$mode.txt" -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
+            Get-Content "verify-out/stderr_$mode.txt" -ErrorAction SilentlyContinue | Out-File -Append verify-out/run.txt
           }
           # Try the Windows subsystem (GUI) variant: some errors only show there
           "---- listing" | Out-File -Append verify-out/run.txt
