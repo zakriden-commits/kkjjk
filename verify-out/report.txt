@@ -1,31 +1,6 @@
-MARK_START
- Volume in drive D is Temporary Storage
- Volume Serial Number is 82CA-E2E7
-
- Directory of D:\a\kkjjk\kkjjk\ci-out\delivery
-
-12/10/2026  09:47 PM    <DIR>          .
-12/10/2026  09:47 PM    <DIR>          ..
-12/10/2026  09:47 PM         4,821,064 D3D12Core.dll
-12/10/2026  09:47 PM        83,778,584 StubGame.exe
-               2 File(s)     88,599,648 bytes
-               2 Dir(s)  157,364,695,040 bytes free
-MARK_LAUNCH
-start 2026-12-10T22:10:25.5495984+00:00
-exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=83778584
-start 2026-12-10T22:19:12.2160454+00:00
-exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=83778584
-attempt Start-Process
-EXCEPTION: System.InvalidOperationException: This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
-AT: At D:\a\_temp\763d3af0-9a86-4a30-b5be-22ef1a507cac.ps1:11 char:8
-+   $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized  …
-+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-end 2026-12-10T22:19:12.3263493+00:00
-start 2026-12-10T22:25:26.4175623+00:00
-exe=D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe size=83778584
-attempt Start-Process
-EXCEPTION: System.InvalidOperationException: This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
-AT: At D:\a\_temp\6794fff6-ac7e-47db-83be-55ded91a9ca8.ps1:11 char:8
-+   $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized  …
-+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-end 2026-12-10T22:25:26.6939978+00:00
+diag start 2026-12-10T22:39:38.3084606+00:00
+stock=C:\godot\Godot_v4.7.2-stable_win64_console.exe size=198152
+tmpl_xz=14
+TRY stock : launched pid=4856 exited=True code=0
+TRY exported : FAILED InvalidOperationException: This command cannot be run due to the error: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.
+diag end 2026-12-10T22:39:41.2339557+00:00
