@@ -1,0 +1,21 @@
+; Engine configuration file.
+; Placeholder project shell — content is filled in from the game brief.
+config_version=5
+
+[application]
+
+config/name="Horror"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=2
+window/vsync/vsync_mode=1
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
