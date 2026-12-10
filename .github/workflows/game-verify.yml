@@ -8,46 +8,54 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 10
+    timeout-minutes: 12
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Kill WER popups
-        shell: cmd
-        run: |
-          reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v DontShowUI /t REG_DWORD /d 1 /f >nul
-          reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting" /v Disabled /t REG_DWORD /d 1 /f >nul
-      - name: Launch game detached
+      - name: Run game (detached, no redirection) and collect
         shell: pwsh
-        timeout-minutes: 2
+        timeout-minutes: 8
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
+          $log = "verify-out\report.txt"
+          function W($m) { $m | Out-File -Append -Encoding utf8 $log }
+          W "start $(Get-Date -Format o)"
           $exe = (Resolve-Path "ci-out\delivery\StubGame.exe").Path
+          W "exe=$exe size=$((Get-Item $exe).Length)"
+          # NOTE: no -RedirectStandardOutput/-RedirectStandardError: redirecting
+          # the pipes makes Start-Process wait on a GUI app forever.
           $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized `
-               -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","1200")
-          Start-Sleep -Seconds 5
-          "launched pid=$($p.Id) hasExited=$($p.HasExited)" | Out-File verify-out/report.txt
-      - name: Wait and collect
-        shell: cmd
-        timeout-minutes: 4
-        run: |
-          timeout /t 70 /nobreak >nul
-          echo === after-75s >> verify-out\report.txt
-          tasklist /fi "imagename eq StubGame.exe" | findstr /i stubgame >> verify-out\report.txt
-          echo === appdata >> verify-out\report.txt
-          dir /s /b "%APPDATA%\Godot" >> verify-out\report.txt 2>&1
-          for %%f in (steps.txt perf.txt gpu.txt) do if exist "%APPDATA%\Godot\app_userdata\RenderProbe\%%f" (echo === %%f & type "%APPDATA%\Godot\app_userdata\RenderProbe\%%f") >> verify-out\report.txt 2>&1
-          copy /y "%APPDATA%\Godot\app_userdata\RenderProbe\shot.png" verify-out\shot_from_game.png >nul 2>&1
-          taskkill /f /im StubGame.exe >> verify-out\report.txt 2>&1
-          echo === done >> verify-out\report.txt
+                 -ArgumentList @("--rendering-driver","d3d12","--resolution","1280x720","--quit-after","900")
+          W "launched pid=$($p.Id)"
+          Start-Sleep -Seconds 10
+          W "after 10s hasExited=$($p.HasExited)"
+          if ($p.HasExited) { W "exitcode=$($p.ExitCode)" }
+          Start-Sleep -Seconds 50
+          W "after 60s hasExited=$($p.HasExited)"
+          try { W ("rss=" + [math]::Round((Get-Process -Id $p.Id -ErrorAction Stop).WorkingSet64/1MB) + "MB") } catch { W "process gone" }
+          $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
+          W "userdir=$base exists=$(Test-Path $base)"
+          if (Test-Path $base) {
+            Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
+            foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
+              $f = Join-Path $base $n
+              if (Test-Path $f) { W "--- $n"; W ((Get-Content $f) -join "`n") }
+            }
+            if (Test-Path (Join-Path $base "shot.png")) {
+              Copy-Item (Join-Path $base "shot.png") "verify-out\shot_from_game.png" -Force
+              W "shot.png copied"
+            }
+          }
+          try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; W "killed" } catch { W "already gone" }
+          W "end $(Get-Date -Format o)"
       - name: Commit results back
         if: always()
-        shell: cmd
-        timeout-minutes: 2
+        shell: pwsh
+        timeout-minutes: 3
         run: |
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
           git commit -m "ci: game run report"
-          git pull --rebase
-          git push
+          git pull --rebase origin $env:GITHUB_REF_NAME
+          git push origin HEAD:$env:GITHUB_REF_NAME
