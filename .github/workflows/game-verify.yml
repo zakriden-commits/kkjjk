@@ -20,6 +20,11 @@ jobs:
           $log = "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
           "probe start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          W "pwd=$PWD"
+          W "ref=$env:GITHUB_REF repo=$env:GITHUB_REPOSITORY sha=$env:GITHUB_SHA"
+          (Get-ChildItem . | Select-Object -ExpandProperty Name) -join "," | Out-File -Append -Encoding utf8 $log
+          W "tools/templates: " + ((Get-ChildItem tools\templates -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ",")
+          W "git-head=" + (git log --oneline -1 2>&1)
           try {
             & python -c "import lzma;d=lzma.open(r'tools/templates/windows_release_x86_64_d3d12.exe.xz','rb').read();open(r'template.exe','wb').write(d);print('xz-ok',len(d))" 2>&1 | Out-File -Append -Encoding utf8 $log
             W "template size=$((Get-Item template.exe).Length)"
