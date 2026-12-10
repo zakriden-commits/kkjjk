@@ -3,42 +3,46 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/**"]
-    paths: [".github/workflows/game-verify.yml", "ci-out/**"]
+    paths: [".github/workflows/game-verify.yml", "ci-out/**", "tools/templates/**"]
 permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 15
+    timeout-minutes: 20
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Loader bisect
+      - name: Pristine template vs exported
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = "verify-out\report.txt"
-          "bisect start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          function TryExe($label, $path, $args2) {
-            if (-not (Test-Path $path)) { "TRY $label : MISSING $path" | Out-File -Append -Encoding utf8 $log; return }
+          "probe start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          $7z = "C:\Program Files\7-Zip\7z.exe"
+          "7z=$(Test-Path $7z)" | Out-File -Append -Encoding utf8 $log
+          New-Item -ItemType Directory -Force -Path tmpl | Out-Null
+          & $7z x -y "tools\templates\windows_release_x86_64_d3d12.exe.xz" "-otmpl" | Out-Null
+          $t = (Get-ChildItem tmpl\* -File | Select-Object -First 1).FullName
+          "template=$t size=$((Get-Item $t).Length)" | Out-File -Append -Encoding utf8 $log
+          Copy-Item ci-out\delivery\D3D12Core.dll tmpl\ -Force
+          function TryExe($label, $path, $a) {
             try {
-              if ($args2) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $args2 -WorkingDirectory $PWD }
-              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory $PWD }
-              $ok = $p.WaitForExit(60000)
-              "TRY $label : launched pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode})" | Out-File -Append -Encoding utf8 $log
-              if (-not $ok) { $p.Kill() }
+              if ($a) { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -ArgumentList $a -WorkingDirectory (Split-Path $path) }
+              else { $p = Start-Process -FilePath $path -PassThru -ErrorAction Stop -WorkingDirectory (Split-Path $path) }
+              $ok = $p.WaitForExit(90000)
+              "TRY $label : pid=$($p.Id) exited=$ok code=$(if($ok){$p.ExitCode}else{'n/a'})" | Out-File -Append -Encoding utf8 $log
+              if (-not $ok) { try { $p.Kill() } catch {} }
             } catch {
               $ex = $_.Exception; $inner = $ex.InnerException
-              "TRY $label : FAILED $($ex.GetType().Name): $($ex.Message)" | Out-File -Append -Encoding utf8 $log
-              if ($inner) { "   inner: $($inner.GetType().FullName): $($inner.Message) (native=$($inner.NativeErrorCode) hr=$($inner.HResult))" | Out-File -Append -Encoding utf8 $log }
+              "TRY $label : FAILED $($ex.Message)" | Out-File -Append -Encoding utf8 $log
+              if ($inner) { "   inner=$($inner.GetType().FullName) native=$($inner.NativeErrorCode) msg=$($inner.Message)" | Out-File -Append -Encoding utf8 $log }
             }
           }
-          TryExe "hello_console" (Resolve-Path "ci-out\bisect\hello_console.exe").Path $null
-          TryExe "hello_gui" (Resolve-Path "ci-out\bisect\hello_gui.exe").Path $null
-          TryExe "exported" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
-          "hello.txt=$(if(Test-Path hello.txt){Get-Content hello.txt -Raw}else{'absent'})" | Out-File -Append -Encoding utf8 $log
-          "hello_gui.txt=" + (if (Test-Path hello_gui.txt) { (Get-Content hello_gui.txt -Raw) } else { 'absent' }) | Out-File -Append -Encoding utf8 $log
-          "bisect end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
+          TryExe "template-version" $t @("--version")
+          TryExe "template-headless" $t @("--headless","--quit")
+          TryExe "game-version" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
+          "probe end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
       - name: Commit results back
         if: always()
@@ -48,6 +52,6 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: loader bisect"
+          git commit -m "ci: template vs exported probe"
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
