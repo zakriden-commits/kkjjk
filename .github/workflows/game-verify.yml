@@ -12,65 +12,44 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Deep loader diagnosis
+      - name: Size vs content bisect
         shell: pwsh
         timeout-minutes: 12
         run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          $log = "verify-out\report.txt"
+          $log = Join-Path $PWD "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
-          "diag start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          foreach ($f in @("ci-out\delivery\Template.exe","ci-out\delivery\StubGame.exe","ci-out\bisect\hello_console.exe")) {
-            if (Test-Path $f) { W ("sha256 " + $f + " " + (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() + " size=" + (Get-Item $f).Length) }
-          }
-          W "--- pe parse"
-          & python -c @"
-import struct,sys
-for p in [r'ci-out\bisect\hello_console.exe', r'ci-out\delivery\Template.exe', r'ci-out\delivery\StubGame.exe']:
-    d=open(p,'rb').read()
-    pe=struct.unpack_from('<I',d,0x3c)[0]
-    mach,nsec=struct.unpack_from('<HH',d,pe+4)
-    opt=pe+24
-    magic=struct.unpack_from('<H',d,opt)[0]
-    img=struct.unpack_from('<I',d,opt+56)[0]
-    hdr=struct.unpack_from('<I',d,opt+60)[0]
-    sa=struct.unpack_from('<I',d,opt+32)[0]
-    fa=struct.unpack_from('<I',d,opt+36)[0]
-    sub=struct.unpack_from('<H',d,opt+68)[0]
-    tbl=opt+struct.unpack_from('<H',d,pe+20)[0]
-    ends=[]
-    print(p,'machine',hex(mach),'nsec',nsec,'magic',hex(magic),'subsys',sub,'sectalign',hex(sa),'filealign',hex(fa),'imgsize',hex(img),'hdr',hex(hdr),'file',hex(len(d)))
-    for i in range(nsec):
-        o=tbl+40*i
-        nm=d[o:o+8].rstrip(b'\0')
-        vs,va,rs,rp=struct.unpack_from('<IIII',d,o+8)
-        ends.append(va+max(vs,rs))
-        print('   ',nm,hex(va),hex(vs),hex(rp),hex(rs))
-    print('   max_end',hex(max(ends)),'declared',hex(img),'OK' if img>=max(ends) else 'TOO SMALL')
-"@ 2>&1 | Out-File -Append -Encoding utf8 $log
-          W "--- launches"
+          "bisect start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          W ("sha Template.exe " + (Get-FileHash "ci-out\delivery\Template.exe" -Algorithm SHA256).Hash.ToLower())
+          W ("sha hello " + (Get-FileHash "ci-out\bisect\hello_console.exe" -Algorithm SHA256).Hash.ToLower())
+          # 1) same tiny exe, padded to ~80 MB of zeros -> is raw size the problem?
+          Copy-Item "ci-out\bisect\hello_console.exe" "bigtest.exe" -Force
+          $fs = [System.IO.File]::Open("bigtest.exe", [System.IO.FileMode]::Append)
+          $fs.SetLength(83886080); $fs.Close()
+          W "bigtest size=$((Get-Item bigtest.exe).Length)"
           function TryNative($label, $path, $a) {
             try {
               $psi = New-Object System.Diagnostics.ProcessStartInfo
-              $psi.FileName = $path
-              $psi.UseShellExecute = $false
-              $psi.WorkingDirectory = (Split-Path $path)
+              $psi.FileName = $path; $psi.UseShellExecute = $false
+              $psi.WorkingDirectory = (Split-Path (Resolve-Path $path).Path)
               if ($a) { $psi.Arguments = ($a -join " ") }
               $p = [System.Diagnostics.Process]::Start($psi)
               W "NATIVE $label : pid=$($p.Id) started"
-              try { $p.Kill() } catch {}
+              try { if (-not $p.WaitForExit(20000)) { $p.Kill(); W "  $label still running -> killed" } else { W "  $label exit=$($p.ExitCode)" } } catch {}
             } catch [System.ComponentModel.Win32Exception] {
-              W "NATIVE $label : Win32Exception native=$($_.Exception.NativeErrorCode) msg=$($_.Exception.Message)"
+              W "NATIVE $label : Win32 native=$($_.Exception.NativeErrorCode) msg=$($_.Exception.Message)"
             } catch {
               W "NATIVE $label : $($_.Exception.GetType().Name) $($_.Exception.Message)"
             }
           }
-          TryNative "hello" (Resolve-Path "ci-out\bisect\hello_console.exe").Path @()
-          TryNative "template" (Resolve-Path "ci-out\delivery\Template.exe").Path @("--version")
-          TryNative "game" (Resolve-Path "ci-out\delivery\StubGame.exe").Path @("--version")
-          W "--- defender"
-          try { Get-MpThreatDetection -ErrorAction Stop | Select-Object -First 5 | ForEach-Object { W ("threat " + $_.Resources) } } catch { W "mp unavailable: $($_.Exception.Message)" }
-          "diag end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
+          TryNative "hello" "ci-out\bisect\hello_console.exe" @()
+          TryNative "bigtest" "bigtest.exe" @()
+          TryNative "template" "ci-out\delivery\Template.exe" @("--version")
+          TryNative "game" "ci-out\delivery\StubGame.exe" @("--version")
+          # 2) call operator path (different error text than Start-Process)
+          W "--- call operator"
+          try { $o = & "ci-out\delivery\Template.exe" --version 2>&1 | Out-String; W "call-ok: $o" } catch { W "call-err: $($_.Exception.Message)" }
+          W "bisect end $(Get-Date -Format o)"
           Get-Content $log
       - name: Commit results back
         if: always()
@@ -80,6 +59,6 @@ for p in [r'ci-out\bisect\hello_console.exe', r'ci-out\delivery\Template.exe', r
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: deep loader diagnosis"
+          git commit -m "ci: size-vs-content bisect"
           git pull --rebase origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
