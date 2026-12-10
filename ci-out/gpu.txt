@@ -1,0 +1,1 @@
+adapter=Microsoft Basic Render Driver api=12_0 driver=vulkan method=forward_plus
