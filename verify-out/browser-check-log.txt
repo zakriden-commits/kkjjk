@@ -3,4 +3,7 @@ webgl: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), 
 play-enabled: true
 state: {"hud":true,"connection":false,"canvas":true,"grade":true,"place":""}
 errors: none
+ERROR: The process with PID 2376 (child process of PID 4348) could not be terminated.
+Reason: There is no running instance of the task.
+
 browser-check exit=0
