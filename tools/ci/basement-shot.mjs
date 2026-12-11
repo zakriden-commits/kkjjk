@@ -33,11 +33,14 @@ await page.click('#play');
 await new Promise((r) => setTimeout(r, 5000));
 
 // 1) walk into the pit: spawn is x=4.5,z=0; the pit trigger is x 3.1..5.9, z -5..-8
+const dbg = () => page.evaluate(() => (window.__deniDebug ? window.__deniDebug() : 'no-debug')).catch((e) => 'dbg-err ' + e.message);
+say('spawn: ' + JSON.stringify(await dbg()));
 say('walk into pit');
 await page.keyboard.down('KeyW');
 await new Promise((r) => setTimeout(r, 2600));
 await page.keyboard.up('KeyW');
 await new Promise((r) => setTimeout(r, 1500));
+say('after walk: ' + JSON.stringify(await dbg()));
 
 // 2) accept the lift alone
 const clicked = await page.evaluate(() => {
@@ -56,6 +59,7 @@ const state = await page.evaluate(() => ({
 	modal: !document.querySelector('#modal').hidden,
 }));
 say('state: ' + JSON.stringify(state));
+say('after lift: ' + JSON.stringify(await dbg()));
 
 // 3) look around + walk so the corridor is not empty
 await page.keyboard.down('ArrowRight');

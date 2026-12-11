@@ -661,6 +661,12 @@ function fall(){
  for(const p of others.values())p.group.visible=false;
  send({type:'fall'});
 }
+// Read-only snapshot for the automated browser check (tools/ci/basement-shot.mjs).
+window.__deniDebug=()=>({room,playing,x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),yaw:+yaw.toFixed(2),
+ mazeCells:maze?maze.cells.length:0,walls:maze?maze.walls.length:0,n,selfSlot,
+ liftScreen:!document.querySelector('#lift-screen').hidden,modal:!document.querySelector('#modal').hidden,
+ place:document.querySelector('#place-notice').textContent||'',basementVisible:basement.visible,
+ wallInstanced:maze?maze.group.children.filter(c=>c.isInstancedMesh).length:-1});
 preloadCharacters();
 // Installable app: on Android this opens without the browser address bar.
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
