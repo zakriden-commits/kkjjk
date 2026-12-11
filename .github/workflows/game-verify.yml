@@ -34,16 +34,18 @@ jobs:
           Get-ChildItem $dst | ForEach-Object { W ("template " + $_.Name + " " + $_.Length) }
           & $editor --headless --path ci-probe --import 2>&1 | Out-Null
           W "import done"
-          New-Item -ItemType Directory -Force -Path build | Out-Null
-          $exp = & $editor --headless --path ci-probe --export-release "Windows Desktop" build\Game.exe 2>&1 | Out-String
+          New-Item -ItemType Directory -Force -Path ci-probe\build | Out-Null
+          $outExe = Join-Path $PWD "ci-probe\build\Game.exe"
+          W "export target=$outExe"
+          $exp = & $editor --headless --path ci-probe --export-release "Windows Desktop" $outExe 2>&1 | Out-String
           W ("export-log: " + (($exp -split "`n" | Select-Object -Last 6) -join " | "))
-          if (Test-Path build\Game.exe) { W "exported len=$((Get-Item build\Game.exe).Length)" } else { W "EXPORT FAILED - no exe" }
-          if (Test-Path build\Game.exe) {
+          if (Test-Path ci-probe\build\Game.exe) { W "exported len=$((Get-Item build\Game.exe).Length)" } else { W "EXPORT FAILED - no exe" }
+          if (Test-Path ci-probe\build\Game.exe) {
             $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = (Resolve-Path build\Game.exe).Path
+            $psi.FileName = (Resolve-Path ci-probe\build\Game.exe).Path
             $psi.Arguments = "--rendering-driver d3d12 --resolution 960x540 --quit-after 240"
             $psi.UseShellExecute = $false
-            $psi.WorkingDirectory = (Resolve-Path build).Path
+            $psi.WorkingDirectory = (Resolve-Path ci-probe\build).Path
             $t0 = Get-Date
             $p = [System.Diagnostics.Process]::Start($psi)
             $gone = $p.WaitForExit(180000)
