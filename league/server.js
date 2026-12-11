@@ -51,15 +51,15 @@ const auth = (req, res, next) => {
 // Дальше владелец двигает их по рейтингам вручную.
 const SEED = {
   owners: {
-    'feather-2': { nick: 'dudaev_7', tg: '@dudaev_7', since: 0 },      // Макс Холлоуэй · полулёгкий
-    'light-2':   { nick: 'sasnytg', tg: '@sasnytg', since: 0 },        // Хабиб Нурмагомедов
-    'light-4':   { nick: 'PabloEscobar10', tg: '@PabloEscobar10', since: 0 }, // Эдди Альварес
-    'light-8':   { nick: 'USMsq', tg: '@USMsq', since: 0 },            // Джастин Гэтжи
-    'light-13':  { nick: 'liglo', tg: '@liglo', since: 0 },            // Энтони Петтис
-    'welter-1':  { nick: 'PabloEscobar10', tg: '@PabloEscobar10', since: 0 }, // Тайрон Вудли
-    'welter-9':  { nick: 'dudaev_7', tg: '@dudaev_7', since: 0 },      // Камару Усман
-    'lheavy-10': { nick: 'rountree_mma', tg: '@rountree_mma', since: 0 }, // Волкан Оздемир
-    'heavy-5':   { nick: 'sasnytg', tg: '@sasnytg', since: 0 },        // Фрэнсис Нганну
+    'feather-2': { nick: '@dudaev_7', tg: '@dudaev_7' },              // Макс Холлоуэй
+    'light-2':   { nick: '@sasnytg', tg: '@sasnytg' },                // Хабиб Нурмагомедов
+    'light-4':   { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Эдди Альварес
+    'light-8':   { nick: '@USMsq', tg: '@USMsq' },                    // Джастин Гэтжи
+    'light-13':  { nick: '@liglo', tg: '@liglo' },                    // Энтони Петтис
+    'welter-1':  { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Тайрон Вудли
+    'welter-9':  { nick: '@dudaev_7', tg: '@dudaev_7' },              // Камару Усман
+    'lheavy-10': { nick: '@rountree_mma', tg: '@rountree_mma' },      // Волкан Оздемир
+    'heavy-5':   { nick: '@sasnytg', tg: '@sasnytg' },                // Фрэнсис Нганну
   },
   nr: {
     feather: ['feather-2'],
