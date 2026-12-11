@@ -1,7 +1,13 @@
 node_modules/
-
-# Build artifacts / local toolchain payloads (not part of the web game)
+ci-probe/.godot/
+ci-probe/build/
+ci-probe/*.import
+.game/
+game/.godot/
 tools/templates/
-
-# CI-fetched toolchain payloads
+!tools/templates/*.xz
 deps/
+tpz/
+verify-out/*.tmp
+tools/templates/*.exe
+ci-probe/build/
