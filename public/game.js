@@ -24,11 +24,17 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.05;
+// Exposure/lighting are tunable from the URL while the look is being dialled in
+// (see tools/ci/exposure-sweep.mjs); the defaults are what ships.
+const PARAMS=new URLSearchParams(location.search);
+const EXPOSURE=THREE.MathUtils.clamp(parseFloat(PARAMS.get('exp'))||1.05,0.2,20);
+const LIGHT_BOOST=THREE.MathUtils.clamp(parseFloat(PARAMS.get('lb'))||1,0.2,20);
+const L=v=>v*LIGHT_BOOST;
+renderer.toneMappingExposure=EXPOSURE;
 $('#game').append(renderer.domElement);
-const ambient=new THREE.HemisphereLight(0xff8a5c,0x140707,1.4);
+const ambient=new THREE.HemisphereLight(0xff8a5c,0x140707,L(1.4));
 scene.add(ambient);
-const light=new THREE.DirectionalLight(0xff9a6a,1.1);
+const light=new THREE.DirectionalLight(0xff9a6a,L(1.1));
 light.position.set(3,9,5);
 scene.add(light);
 
@@ -44,15 +50,15 @@ box(mainRoom,.2,5.6,18,-9,2.7,0,0x281b16);box(mainRoom,.2,5.6,18,9,2.7,0,0x281b1
 for(const x of [-5.6,5.6])box(mainRoom,.5,5.6,.5,x,2.7,-9,0x1b1310);
 // Glowing pit that leads downstairs.
 box(mainRoom,3.1,.1,3.1,4.5,-1.4,-6.5,0x090504);
-const pitLight=new THREE.PointLight(0xff3d12,16,10);
+const pitLight=new THREE.PointLight(0xff3d12,L(16),10);
 pitLight.position.set(4.5,.4,-6.5);mainRoom.add(pitLight);
 box(mainRoom,3.3,.14,.16,4.5,.06,-4.95,0x7d2a14);box(mainRoom,.16,.14,3.3,2.87,.06,-6.5,0x7d2a14);
 box(mainRoom,.16,.14,3.3,6.13,.06,-6.5,0x7d2a14);box(mainRoom,3.3,.14,.16,4.5,.06,-8.05,0x7d2a14);
-const mainLight=new THREE.PointLight(0xff5426,10,20);mainLight.position.set(0,4,3);mainRoom.add(mainLight);
+const mainLight=new THREE.PointLight(0xff5426,L(10),20);mainLight.position.set(0,4,3);mainRoom.add(mainLight);
 
 const voidWall=new THREE.MeshStandardMaterial({color:0x0a0706,roughness:1});
 voidRoom.add(new THREE.Mesh(new THREE.BoxGeometry(40,.2,40),voidWall)).position.y=-.1;
-const voidLight=new THREE.PointLight(0xff4a1f,4,16);voidLight.position.set(0,2.4,3);voidRoom.add(voidLight);
+const voidLight=new THREE.PointLight(0xff4a1f,L(4),16);voidLight.position.set(0,2.4,3);voidRoom.add(voidLight);
 
 // ---------------------------------------------------------------- monsters, lift, held items
 const monster=createMonster();basement.add(monster.group);monster.group.visible=false;
@@ -63,10 +69,10 @@ const held=new THREE.Group();camera.add(held);held.position.set(.3,-.44,-.62);he
 let heldWeapon=null;
 const muzzle=new THREE.PointLight(0xffb066,0,6);muzzle.position.set(0,.05,-.9);camera.add(muzzle);
 // A handheld beam keeps the maze readable without turning it bright.
-const torch=new THREE.SpotLight(0xffd3ae,0,26,Math.PI/4.2,.55,1.1);
+const torch=new THREE.SpotLight(0xffd3ae,0,26,Math.PI/4.2,.55,LIGHT_BOOST*1.1);
 torch.position.set(0,0,0);torch.target.position.set(0,-.08,-1);
 camera.add(torch);camera.add(torch.target);
-const torchFill=new THREE.PointLight(0xff9a6a,0,7);camera.add(torchFill);
+const torchFill=new THREE.PointLight(0xff9a6a,0,7,1,LIGHT_BOOST);camera.add(torchFill);
 // Soft shadows from the torch plus a cheap screen grade (vignette + grain).
 const VISUALS=localStorage.getItem('deni-quality')!=='low'&&new URLSearchParams(location.search).get('visuals')!=='0';
 if(VISUALS)try{setupShadows(renderer,camera,torch)}catch(error){console.warn('shadows off',error)}
@@ -156,8 +162,8 @@ for(const side of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.4,4,3
  for(let z=-20;z<12;z+=4){const rib=new THREE.Mesh(new THREE.BoxGeometry(.2,3.8,.5),new THREE.MeshStandardMaterial({color:0x3a231a,roughness:.9}));rib.position.set(side*2.4,1.9,z);lobbyScene.add(rib)}}
 const lobbyFloor=new THREE.Mesh(new THREE.BoxGeometry(5.6,.2,34),new THREE.MeshStandardMaterial({color:0x1d1310,roughness:1}));lobbyFloor.position.set(0,-.1,-4);lobbyScene.add(lobbyFloor);
 const lobbyCeil=new THREE.Mesh(new THREE.BoxGeometry(5.6,.2,34),new THREE.MeshStandardMaterial({color:0x120b09,roughness:1}));lobbyCeil.position.set(0,3.7,-4);lobbyScene.add(lobbyCeil);
-const lobbyLamp=new THREE.PointLight(0xff4a1c,9,14);lobbyLamp.position.set(0,2.8,4);lobbyScene.add(lobbyLamp);
-const lobbyLamp2=new THREE.PointLight(0xff2f0e,10,16);lobbyLamp2.position.set(0,2.6,-8);lobbyScene.add(lobbyLamp2);
+const lobbyLamp=new THREE.PointLight(0xff4a1c,L(9),14);lobbyLamp.position.set(0,2.8,4);lobbyScene.add(lobbyLamp);
+const lobbyLamp2=new THREE.PointLight(0xff2f0e,L(10),16);lobbyLamp2.position.set(0,2.6,-8);lobbyScene.add(lobbyLamp2);
 const lobbyGlow=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.4),new THREE.MeshBasicMaterial({color:0xff3a12}));
 lobbyGlow.position.set(0,3.2,-8);lobbyScene.add(lobbyGlow);
 let lobbyZ=-14,lobbyTime=0;
@@ -181,11 +187,11 @@ function setRoom(next){
  scene.fog.color.copy(scene.background);
  scene.fog.near=room==='main'?8:room==='basement'?9:6;
  scene.fog.far=room==='main'?27:room==='basement'?34:22;
- ambient.intensity=room==='main'?1.35:room==='basement'?1.15:.3;
- light.intensity=room==='main'?1.0:room==='basement'?.42:.1;
- torch.intensity=room==='basement'?80:0;
- torchFill.intensity=room==='basement'?4:0;
- pitLight.intensity=room==='main'?16:0;
+ ambient.intensity=L(room==='main'?1.35:room==='basement'?1.15:.3);
+ light.intensity=L(room==='main'?1.0:room==='basement'?.42:.1);
+ torch.intensity=room==='basement'?L(80):0;
+ torchFill.intensity=room==='basement'?L(4):0;
+ pitLight.intensity=room==='main'?L(16):0;
  $('#inventory').hidden=room!=='basement';
  $('#mic').hidden=!voice.enabled;
  $('#ammo').hidden=room!=='basement'||!puzzle[ownWeapon];

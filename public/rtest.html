@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>render test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#out{position:fixed;left:8px;top:8px;color:#0f0;font:12px monospace;z-index:9}#c{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="out">booting</div>
+<canvas id="c" width="320" height="180"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { grittyMaterial, setupShadows, makeFlicker, markShadowCasters } from './visuals.js';
+
+const P = new URLSearchParams(location.search);
+const EXPOSURE = parseFloat(P.get('exp') || '1.05');
+const LB = parseFloat(P.get('lb') || '1');
+const L = v => v * LB;
+const SHADOWS = P.get('shadows') !== '0';
+const out = [];
+const say = m => { out.push(m); document.querySelector('#out').textContent = out.join(' | '); console.log(m); };
+
+// same renderer settings as game.js
+const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#c'), antialias: true });
+renderer.setSize(320, 180);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = EXPOSURE;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x17110d);
+scene.fog = new THREE.Fog(0x17110d, 9, 34);
+const camera = new THREE.PerspectiveCamera(72, 320 / 180, 0.1, 95);
+camera.position.set(0, 1.65, 1.5);
+
+const ambient = new THREE.HemisphereLight(0xff8a5c, 0x140707, L(1.15));
+scene.add(ambient);
+const dir = new THREE.DirectionalLight(0xff9a6a, L(0.42));
+dir.position.set(3, 9, 5);
+scene.add(dir);
+const torch = new THREE.SpotLight(0xffd3ae, L(80), 26, Math.PI / 4.2, 0.55, LB * 1.1);
+torch.position.set(0, 0, 0);
+torch.target.position.set(0, -0.08, -1);
+camera.add(torch);
+camera.add(torch.target);
+scene.add(camera);
+const fill = new THREE.PointLight(0xff9a6a, L(4), 7, 1, LB);
+camera.add(fill);
+
+// a corridor-ish box built the same way maze.js builds walls
+const mat = grittyMaterial(0x574a3f, { repeat: 2 });
+const geo = new THREE.BoxGeometry(1, 1, 1);
+const walls = new THREE.Group();
+const positions = [
+	[0, 1.8, -4, 4, 3.6, 0.18],
+	[0, 1.8, -8, 0.18, 3.6, 4],
+	[-2, 1.8, -2, 0.18, 3.6, 4],
+	[2, 1.8, -2, 0.18, 3.6, 4],
+];
+for (const [x, y, z, w, h, d] of positions) {
+	const m = new THREE.Mesh(geo, mat);
+	m.position.set(x, y, z);
+	m.scale.set(w, h, d);
+	walls.add(m);
+}
+const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 14), mat);
+floor.position.set(0, -0.1, -4);
+walls.add(floor);
+scene.add(walls);
+if (SHADOWS) { try { setupShadows(renderer, camera, torch); markShadowCasters(walls); } catch (e) { say('shadow fail ' + e.message); } }
+
+await new Promise(r => requestAnimationFrame(r));
+renderer.render(scene, camera);
+// read the framebuffer back and report mean luma so the answer is objective
+const gl = renderer.getContext();
+const w = 320, h = 180;
+const pixels = new Uint8Array(w * h * 4);
+gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+let sum = 0, black = 0;
+for (let i = 0; i < w * h; i++) {
+	const y = 0.2126 * pixels[i * 4] + 0.7152 * pixels[i * 4 + 1] + 0.0722 * pixels[i * 4 + 2];
+	sum += y;
+	if (y < 8) black++;
+}
+const mean = sum / (w * h);
+say(`exp=${EXPOSURE} lb=${LB} shadows=${SHADOWS} meanLuma=${mean.toFixed(2)} black=${(black / (w * h) * 100).toFixed(1)}%`);
+document.title = 'done ' + mean.toFixed(2);
+</script>
+</body>
+</html>
