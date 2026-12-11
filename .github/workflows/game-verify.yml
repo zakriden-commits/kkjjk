@@ -8,47 +8,65 @@ permissions:
   contents: write
 jobs:
   verify:
-    timeout-minutes: 25
+    timeout-minutes: 40
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Render the project with the official Godot 4.7.2 (D3D12)
+      - name: Export with official templates and run the exported game
         shell: pwsh
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
+          $ErrorActionPreference = "Continue"
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
           $log = Join-Path $PWD "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
           "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
+          # --- 1. official editor + export templates
           curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
           Expand-Archive godot.zip -DestinationPath C:\godot -Force
           $editor = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe).FullName
           W "editor=$editor len=$((Get-Item $editor).Length)"
-          # import the probe project (headless, no window)
+          curl.exe -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          W "tpz=$((Get-Item templates.tpz).Length)"
+          $dst = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+          New-Item -ItemType Directory -Force -Path $dst | Out-Null
+          & python -c @"
+import zipfile, shutil, os
+dst = os.path.expandvars(r'%APPDATA%\Godot\export_templates\4.7.2.stable')
+with zipfile.ZipFile('templates.tpz') as z:
+    for n in ('templates/windows_release_x86_64.exe','templates/windows_debug_x86_64.exe'):
+        with z.open(n) as s, open(os.path.join(dst, os.path.basename(n)),'wb') as f:
+            shutil.copyfileobj(s, f, 1<<20)
+        print('extracted', n)
+"@ 2>&1 | Out-File -Append -Encoding utf8 $log
+          Get-ChildItem $dst | ForEach-Object { W ("template " + $_.Name + " " + $_.Length) }
+          # --- 2. export the probe project
           $imp = & $editor --headless --path ci-probe --import 2>&1 | Out-String
-          W "import-last: " + (($imp -split "`n" | Select-Object -Last 4) -join " | ")
-          # render with D3D12 for 240 frames then quit
-          $t0 = Get-Date
-          $out = & $editor --path ci-probe --rendering-driver d3d12 --resolution 960x540 --quit-after 240 2>&1 | Out-String
-          $dt = ((Get-Date) - $t0).TotalSeconds
-          W ("render exit=$LASTEXITCODE seconds=" + [math]::Round($dt,1))
-          W "render-out: " + (($out -split "`n" | Select-Object -First 12) -join " | ")
-          if (Test-Path ci-probe\gpu.txt) { W ("gpu.txt: " + (Get-Content ci-probe\gpu.txt -Raw)) } else { W "gpu.txt: absent" }
-          if (Test-Path ci-probe\perf.txt) { W ("perf.txt: " + (Get-Content ci-probe\perf.txt -Raw)) } else { W "perf.txt: absent" }
-          if (Test-Path ci-probe\steps.txt) { W ("steps.txt: " + (Get-Content ci-probe\steps.txt -Raw)) } else { W "steps.txt: absent" }
-          if (Test-Path ci-probe\shot.png) {
-            Copy-Item ci-probe\shot.png "verify-out\shot_d3d12.png" -Force
-            W "shot.png copied from ci-probe"
-          } else {
-            # probe writes to user:// when the res:// fallback is read-only
-            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
-            if (Test-Path (Join-Path $base "shot.png")) {
-              Copy-Item (Join-Path $base "shot.png") "verify-out\shot_d3d12.png" -Force
-              W "shot.png copied from appdata"
-              foreach ($n in @("perf.txt","gpu.txt","steps.txt")) {
-                if (Test-Path (Join-Path $base $n)) { W "--- $n"; W (Get-Content (Join-Path $base $n) -Raw) }
-              }
-            } else { W "no shot.png produced" }
+          W "import done"
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $exp = & $editor --headless --path ci-probe --export-release "Windows Desktop" build\Game.exe 2>&1 | Out-String
+          W ("export-last: " + (($exp -split "`n" | Where-Object { $_ -match "ERROR|error|Export" } | Select-Object -Last 5) -join " | "))
+          if (Test-Path build\Game.exe) { W "exported len=$((Get-Item build\Game.exe).Length)" } else { W "EXPORT FAILED - no exe" }
+          # --- 3. run the exported game with D3D12
+          if (Test-Path build\Game.exe) {
+            $t0 = Get-Date
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = (Resolve-Path build\Game.exe).Path
+            $psi.Arguments = "--rendering-driver d3d12 --resolution 960x540 --quit-after 240"
+            $psi.UseShellExecute = $false
+            $psi.WorkingDirectory = (Resolve-Path build).Path
+            $p = [System.Diagnostics.Process]::Start($psi)
+            $gone = $p.WaitForExit(180000)
+            W ("game pid=$($p.Id) exited=$gone code=$($p.ExitCode) sec=" + [math]::Round(((Get-Date)-$t0).TotalSeconds,1))
+          }
+          $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
+          W "userdir=$base exists=$(Test-Path $base)"
+          if (Test-Path $base) {
+            Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
+            foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
+              if (Test-Path (Join-Path $base $n)) { W "--- $n"; W (Get-Content (Join-Path $base $n) -Raw) }
+            }
+            if (Test-Path (Join-Path $base "shot.png")) { Copy-Item (Join-Path $base "shot.png") "verify-out\shot_exported.png" -Force; W "shot_exported.png copied" }
           }
           "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
@@ -60,7 +78,7 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: real render result (official 4.7.2, D3D12)"
+          git commit -m "ci: exported-game run report"
           git pull --rebase -X ours origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
           if ($LASTEXITCODE -ne 0) { throw "push failed" }
