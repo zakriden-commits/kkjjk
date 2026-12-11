@@ -16,54 +16,62 @@ jobs:
         shell: pwsh
         timeout-minutes: 30
         run: |
+          $ErrorActionPreference = "Continue"
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          $log = Join-Path $PWD "verify-out\report.txt"
-          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
-          "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
-          Expand-Archive godot.zip -DestinationPath C:\godot -Force
-          $editor = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe).FullName
-          W "editor=$editor len=$((Get-Item $editor).Length)"
-          curl.exe -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
-          W "tpz=$((Get-Item templates.tpz).Length)"
-          Expand-Archive templates.tpz -DestinationPath tpz -Force
-          $dst = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
-          New-Item -ItemType Directory -Force -Path $dst | Out-Null
-          Copy-Item tpz\templates\windows_release_x86_64.exe $dst -Force
-          Copy-Item tpz\templates\windows_debug_x86_64.exe $dst -Force
-          Get-ChildItem $dst | ForEach-Object { W ("template " + $_.Name + " " + $_.Length) }
-          & $editor --headless --path ci-probe --import 2>&1 | Out-Null
-          W "import done"
-          New-Item -ItemType Directory -Force -Path ci-probe\build | Out-Null
-          $outExe = Join-Path $PWD "ci-probe\build\Game.exe"
-          W "export target=$outExe"
-          $exp = & $editor --headless --path ci-probe --export-release "Windows Desktop" $outExe 2>&1 | Out-String
-          W ("export-log: " + (($exp -split "`n" | Select-Object -Last 6) -join " | "))
-          if (Test-Path ci-probe\build\Game.exe) { W "exported len=$((Get-Item build\Game.exe).Length)" } else { W "EXPORT FAILED - no exe" }
-          if (Test-Path ci-probe\build\Game.exe) {
-            $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = (Resolve-Path ci-probe\build\Game.exe).Path
-            $psi.Arguments = "--rendering-driver d3d12 --resolution 960x540 --quit-after 240"
-            $psi.UseShellExecute = $false
-            $psi.WorkingDirectory = (Resolve-Path ci-probe\build).Path
-            $t0 = Get-Date
-            $p = [System.Diagnostics.Process]::Start($psi)
-            $gone = $p.WaitForExit(180000)
-            $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
-            W "game pid=$($p.Id) exited=$gone sec=$secs"
-            if ($gone) { W "game exitcode=$($p.ExitCode)" } else { try { $p.Kill() } catch {} }
-          }
-          $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
-          W "userdir=$base exists=$(Test-Path $base)"
-          if (Test-Path $base) {
-            Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
-            foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
-              if (Test-Path (Join-Path $base $n)) { W "--- $n"; W (Get-Content (Join-Path $base $n) -Raw) }
+          $script:log = Join-Path $PWD "verify-out\report.txt"
+          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $script:log } catch {} }
+          function Stage($name) { W ("=== " + $name + " @ " + (Get-Date -Format HH:mm:ss)) }
+          "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $script:log
+          try {
+            Stage "download editor"
+            curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+            Expand-Archive godot.zip -DestinationPath C:\godot -Force
+            $editor = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe).FullName
+            Stage "download templates"
+            curl.exe -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+            Expand-Archive templates.tpz -DestinationPath tpz -Force
+            $dst = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
+            New-Item -ItemType Directory -Force -Path $dst | Out-Null
+            Copy-Item tpz\templates\windows_release_x86_64.exe $dst -Force
+            Copy-Item tpz\templates\windows_debug_x86_64.exe $dst -Force
+            Stage "import"
+            & $editor --headless --path ci-probe --import 2>&1 | Out-Null
+            Stage "export"
+            New-Item -ItemType Directory -Force -Path ci-probe\build | Out-Null
+            $outExe = Join-Path $PWD "ci-probe\build\Game.exe"
+            & $editor --headless --path ci-probe --export-release "Windows Desktop" $outExe 2>&1 | Out-Null
+            if (Test-Path $outExe) { W "exported len=$((Get-Item $outExe).Length)" } else { W "EXPORT FAILED" }
+            Stage "run exported"
+            if (Test-Path $outExe) {
+              $psi = New-Object System.Diagnostics.ProcessStartInfo
+              $psi.FileName = $outExe
+              $psi.Arguments = "--rendering-driver d3d12 --resolution 960x540 --quit-after 240"
+              $psi.UseShellExecute = $false
+              $psi.WorkingDirectory = (Split-Path $outExe)
+              $t0 = Get-Date
+              $p = [System.Diagnostics.Process]::Start($psi)
+              $gone = $p.WaitForExit(180000)
+              W ("game exited=" + $gone + " sec=" + [math]::Round(((Get-Date)-$t0).TotalSeconds,1))
+              if ($gone) { W "exitcode=$($p.ExitCode)" } else { try { $p.Kill() } catch {} }
             }
-            if (Test-Path (Join-Path $base "shot.png")) { Copy-Item (Join-Path $base "shot.png") "verify-out\shot_exported.png" -Force; W "shot_exported.png copied" }
+            Stage "collect"
+            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
+            W "userdir exists=$(Test-Path $base)"
+            if (Test-Path $base) {
+              Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
+              foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
+                $f = Join-Path $base $n
+                if (Test-Path $f) { W "--- $n"; W (Get-Content $f -Raw) }
+              }
+              $shot = Join-Path $base "shot.png"
+              if (Test-Path $shot) { Copy-Item $shot "verify-out\shot_exported.png" -Force; W "shot copied" }
+            }
+          } catch {
+            W ("EXCEPTION " + $_.Exception.GetType().Name + ": " + $_.Exception.Message)
+            W ("AT " + $_.InvocationInfo.PositionMessage)
           }
-          "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
-          Get-Content $log
+          "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $script:log
+          Get-Content $script:log
       - name: Commit results back
         if: always()
         shell: pwsh
