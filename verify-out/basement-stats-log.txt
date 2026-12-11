@@ -16,15 +16,15 @@
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_visuals0.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 23.45,
-    "stdDev": 7.2,
-    "blackShare": 0
+    "meanLuma": 39.89,
+    "stdDev": 22.22,
+    "blackShare": 0.001
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 21.74,
-    "stdDev": 7.29,
-    "blackShare": 0.003
+    "meanLuma": 34.51,
+    "stdDev": 18.43,
+    "blackShare": 0.016
   }
 }
