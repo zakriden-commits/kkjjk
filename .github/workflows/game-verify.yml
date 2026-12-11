@@ -38,6 +38,8 @@ jobs:
           node tools/ci/browser-check.mjs verify-out 2>&1 | Tee-Object -FilePath verify-out/browser-check-log.txt
           "browser-check exit=$LASTEXITCODE" | Out-File -Append -Encoding utf8 verify-out/browser-check-log.txt
           node tools/ci/exposure-sweep.mjs verify-out 2>&1 | Tee-Object -FilePath verify-out/exposure-sweep-log.txt
+          node tools/ci/basement-shot.mjs verify-out "" 2>&1 | Tee-Object -FilePath verify-out/basement-log-default.txt
+          node tools/ci/basement-shot.mjs verify-out "?lb=8" 2>&1 | Tee-Object -FilePath verify-out/basement-log-lb8.txt
           node tools/ci/browser-ab.mjs verify-out 2>&1 | Tee-Object -FilePath verify-out/ab-log.txt
           $pngs = Get-ChildItem verify-out -Filter "ab_*.png" | ForEach-Object { $_.FullName }
           if ($pngs) { node tools/ci/image-stats.mjs verify-out/ab-stats.json @pngs 2>&1 | Out-File -Encoding utf8 verify-out/ab-stats-log.txt }
