@@ -33,11 +33,12 @@ jobs:
           $dt = ((Get-Date) - $t0).TotalSeconds
           W ("render exit=$LASTEXITCODE seconds=" + [math]::Round($dt,1))
           W "render-out: " + (($out -split "`n" | Select-Object -First 12) -join " | ")
-          W "gpu.txt: " + (if (Test-Path ci-probe\gpu.txt) { Get-Content ci-probe\gpu.txt -Raw } else { "absent" })
-          W "perf.txt: " + (if (Test-Path ci-probe\perf.txt) { Get-Content ci-probe\perf.txt -Raw } else { "absent" })
+          if (Test-Path ci-probe\gpu.txt) { W ("gpu.txt: " + (Get-Content ci-probe\gpu.txt -Raw)) } else { W "gpu.txt: absent" }
+          if (Test-Path ci-probe\perf.txt) { W ("perf.txt: " + (Get-Content ci-probe\perf.txt -Raw)) } else { W "perf.txt: absent" }
+          if (Test-Path ci-probe\steps.txt) { W ("steps.txt: " + (Get-Content ci-probe\steps.txt -Raw)) } else { W "steps.txt: absent" }
           if (Test-Path ci-probe\shot.png) {
             Copy-Item ci-probe\shot.png "verify-out\shot_d3d12.png" -Force
-            W ("shot.png copied from ci-probe")
+            W "shot.png copied from ci-probe"
           } else {
             # probe writes to user:// when the res:// fallback is read-only
             $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
