@@ -1,7 +1,7 @@
-exp=1.05 lb=1 shadows=true :: exp=1.05 lb=1 shadows=true meanLuma=20.70 black=44.4%
-exp=1.05 lb=8 shadows=true :: exp=1.05 lb=8 shadows=true meanLuma=24.32 black=1.0%
-exp=3 lb=8 shadows=true :: exp=3 lb=8 shadows=true meanLuma=59.03 black=0.0%
-exp=1.05 lb=40 shadows=true :: exp=1.05 lb=40 shadows=true meanLuma=88.03 black=0.0%
-exp=3 lb=40 shadows=true :: exp=3 lb=40 shadows=true meanLuma=151.62 black=0.0%
-exp=2 lb=120 shadows=true :: exp=2 lb=120 shadows=true meanLuma=186.27 black=0.0%
-exp=3 lb=40 shadows=false :: exp=3 lb=40 shadows=false meanLuma=151.33 black=0.0%
+exp=1.05 lb=1 shadows=true :: exp=1.05 lb=1 shadows=true meanLuma=20.61 black=44.5%
+exp=1.05 lb=8 shadows=true :: exp=1.05 lb=8 shadows=true meanLuma=24.34 black=1.0%
+exp=3 lb=8 shadows=true :: exp=3 lb=8 shadows=true meanLuma=59.14 black=0.0%
+exp=1.05 lb=40 shadows=true :: exp=1.05 lb=40 shadows=true meanLuma=87.24 black=0.0%
+exp=3 lb=40 shadows=true :: exp=3 lb=40 shadows=true meanLuma=151.85 black=0.0%
+exp=2 lb=120 shadows=true :: exp=2 lb=120 shadows=true meanLuma=186.11 black=0.0%
+exp=3 lb=40 shadows=false :: exp=3 lb=40 shadows=false meanLuma=151.55 black=0.0%
