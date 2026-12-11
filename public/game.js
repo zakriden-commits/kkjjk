@@ -671,7 +671,7 @@ window.__deniDebug=()=>({room,playing,x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),ya
 // fighting headless keyboard focus. Only active with ?debug=1 in the URL.
 if(PARAMS.get('debug')==='1')window.__deniEnterBasement=()=>{
  handle({type:'lift',instance:1,n:13,seed:1,together:false,slot:0,own:'akA',
-  spots:[{name:'hammer',x:4,z:8},{name:'crowbar',x:-8,z:4},{name:'akA',x:8,z:-4},{name:'akB',x:-4,z:-8},{name:'rpg',x:12,z:12},{name:'cameraA',x:-12,z:12},{name:'cameraB',x:0,z:12}],
+  spots:[{name:'hammer',cell:14,x:-20,z:-20,type:'ceiling'},{name:'crowbar',cell:101,x:16,z:4,type:'ceiling'},{name:'akA',cell:131,x:-20,z:16,type:'floor'},{name:'akB',cell:37,x:16,z:-20,type:'floor'},{name:'rpg',cell:58,x:-4,z:-4,type:'floor'},{name:'cameraA',cell:95,x:4,z:4,type:'floor'},{name:'cameraB',cell:66,x:-12,z:-12,type:'floor'}],
   ammo:30,puzzle:{crowbar:false,hammer:false,akA:false,akB:false,nails:false,boards:false,door:false}});
  screen.hidden=true;inTransition=false;lastLiftStart=0;
  return window.__deniDebug();
