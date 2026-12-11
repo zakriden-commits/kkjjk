@@ -20,6 +20,7 @@ const blank = () => ({
   ranks: {}, // fighterId -> { w, l, d }
   // доска рейтингов, которую владелец заполняет вручную
   board: {}, // div -> { pos: { 1..15: fighterId }, nr: [fighterId...] }
+  p4p: { pos: {}, nr: [] }, // сводный рейтинг вне весов
   ranksDirty: false,
   log: [], // {ts, text}
 });
@@ -116,6 +117,7 @@ app.get('/api/admin/state', auth, (req, res) => {
     log: state.log.slice(0, 80),
     ranks: state.ranks,
     board: state.board,
+    p4p: state.p4p,
     divisions: DIVISIONS.map((d) => ({
       ...d,
       fighters: FIGHTERS.filter((f) => f.div === d.id).map((f) => ({
@@ -155,6 +157,22 @@ app.post('/api/admin/release', auth, (req, res) => {
   note(`освобождён: ${f.name}${o ? ' (был ' + o.nick + ')' : ''}`);
   save();
   res.json({ ok: true, owners: state.owners });
+});
+
+// P4P: сохранить сводный рейтинг
+app.post('/api/admin/ranks/p4p', auth, (req, res) => {
+  const { pos, nr } = req.body || {};
+  const clean = { pos: {}, nr: [] };
+  for (let i = 1; i <= 15; i++) {
+    const id = pos?.[i] || pos?.[String(i)] || null;
+    if (id && byId(id)) clean.pos[i] = id;
+  }
+  for (const id of nr || []) if (id && byId(id)) clean.nr.push(id);
+  state.p4p = clean;
+  state.ranksUpdated = Date.now();
+  note('рейтинги обновлены: P4P');
+  save();
+  res.json({ ok: true });
 });
 
 // доска рейтингов: сохранить расстановку по дивизиону
@@ -245,9 +263,33 @@ function divisionRanks(div) {
   };
 }
 
+function p4pBoard() {
+  const row = (id) =>
+    id && byId(id)
+      ? {
+          id,
+          name: byId(id).name,
+          div: byId(id).div,
+          divName: DIVISIONS.find((d) => d.id === byId(id).div)?.name || '',
+          owner: state.owners[id] || null,
+          rec: rankRec(id),
+        }
+      : null;
+  const pos = [];
+  for (let i = 1; i <= 15; i++) pos.push({ pos: i, fighter: row(state.p4p.pos?.[i]) });
+  const nr = [];
+  for (let i = 0; i < 4; i++) nr.push({ idx: i + 1, fighter: row(state.p4p.nr?.[i]) });
+  return {
+    positions: pos,
+    nr,
+    filled: pos.filter((x) => x.fighter).length + nr.filter((x) => x.fighter).length,
+  };
+}
+
 app.get('/api/ranks', (req, res) => {
   res.json({
     updated: state.ranksUpdated || null,
+    p4p: p4pBoard(),
     divisions: DIVISIONS.map((d) => ({ ...d, ...divisionRanks(d.id) })),
   });
 });

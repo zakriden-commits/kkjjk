@@ -541,3 +541,15 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:.18em 0 .4em}
 .rk-line select:focus{border-color:var(--gold);color:var(--ink)}
 .rk-nr-head{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim2);margin:18px 0 8px}
 .rk-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+
+/* переключатель рейтингов */
+.rk-switch{display:flex;gap:6px;margin-bottom:26px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.rk-switch button,.rk-mode button{
+  background:none;border:1px solid var(--line);color:var(--dim);padding:9px 18px;
+  font:inherit;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;
+  border-radius:2px;transition:.14s
+}
+.rk-switch button:hover,.rk-mode button:hover{border-color:var(--gold);color:var(--gold2)}
+.rk-switch button.on,.rk-mode button.on{background:rgba(200,162,74,.1);border-color:var(--gold);color:var(--gold2)}
+.rk-mode{display:flex;gap:6px;margin:14px 0 0}
+.rr-div{display:block;font-style:normal;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);margin-top:1px}

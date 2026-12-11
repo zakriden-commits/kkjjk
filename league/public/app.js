@@ -333,6 +333,37 @@ $$('.modal').forEach((m) =>
 
 /* ====================== РЕЙТИНГИ ====================== */
 let RANKS = null;
+let rankView = 'div';
+
+const rowHtml = (label, f, extra) => `<div class="rank-row ${f ? '' : 'empty'}">
+  <span class="rr-pos">${label}</span>
+  ${
+    f
+      ? `<span class="rr-name">${esc(f.name)}${extra && f.divName ? `<em class="rr-div">${esc(f.divName)}</em>` : ''}</span>
+         <span class="rr-owner">${f.owner ? esc(f.owner.nick) : ''}</span>
+         <span class="rr-rec">${f.rec.w}-${f.rec.l}${f.rec.d ? '-' + f.rec.d : ''}</span>`
+      : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+  }
+</div>`;
+
+function p4pHtml() {
+  const p = RANKS.p4p;
+  const posRows = p.positions.map((x) => rowHtml(x.pos, x.fighter, true)).join('');
+  const nrRows = p.nr.map((x) => rowHtml('N/R', x.fighter, true)).join('');
+  return `<section class="rank-div">
+    <div class="rd-head"><h2>P4P — вне весовых категорий</h2><span class="rd-en">Pound for Pound</span>
+      <span class="rd-count">${p.filled ? p.filled + ' в рейтинге' : 'пусто'}</span></div>
+    <p class="muted small" style="margin:0 0 14px">Лучшие бойцы лиги независимо от веса. Составляется владельцем вручную.</p>
+    <div class="rank-table">
+      <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-owner">Владелец</span><span class="rr-rec">W-L</span></div>
+      ${posRows}
+    </div>
+    <div class="nr-block">
+      <div class="nr-head">N/R</div>
+      ${nrRows}
+    </div>
+  </section>`;
+}
 
 async function loadRanks() {
   RANKS = await api('/api/ranks');
@@ -344,6 +375,11 @@ async function loadRanks() {
 
   const wrap = $('#ranks');
   if (!wrap) return;
+
+  if (rankView === 'p4p') {
+    wrap.innerHTML = p4pHtml();
+    return;
+  }
 
   wrap.innerHTML = RANKS.divisions
     .map((d) => {
@@ -401,6 +437,14 @@ async function loadRanks() {
     })
     .join('');
 }
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rk]');
+  if (!b) return;
+  rankView = b.dataset.rk;
+  $$('[data-rk]').forEach((x) => x.classList.toggle('on', x === b));
+  loadRanks().catch(() => {});
+});
 
 /* ====================== ПРАВИЛА: навигация и демо ====================== */
 const RULES = [
@@ -748,8 +792,22 @@ function renderRankEditor(st) {
   drawRankEditor();
 }
 
+let adRankMode = 'div';
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rkmode]');
+  if (!b) return;
+  adRankMode = b.dataset.rkmode;
+  $$('[data-rkmode]').forEach((x) => x.classList.toggle('on', x === b));
+  const sel = $('#rk-div');
+  const p4pBtn = b.dataset.rkmode === 'p4p';
+  sel.style.display = p4pBtn ? 'none' : '';
+  drawRankEditor();
+});
+
 function drawRankEditor() {
   if (!ADM) return;
+  if (adRankMode === 'p4p') return drawP4pEditor();
   const divId = $('#rk-div').value;
   const d = ADM.divisions.find((x) => x.id === divId);
   if (!d) return;
@@ -811,6 +869,60 @@ function drawRankEditor() {
     if (!confirm('Очистить весь дивизион в рейтингах?')) return;
     await adminApi('/api/admin/ranks/board', { div: divId, pos: {}, nr: [], champion: null });
     toast('Дивизион очищен');
+    await loadAdmin();
+    await loadRanks().catch(() => {});
+  });
+}
+
+function drawP4pEditor() {
+  const all = SITE.divisions.flatMap((d) => d.fighters.map((f) => ({ ...f, divName: d.name })));
+  const board = ADM.p4p || { pos: {}, nr: [] };
+  const opts = (sel) =>
+    `<option value="">— пусто —</option>` +
+    all
+      .map(
+        (f) =>
+          `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)} · ${esc(f.divName)}${f.owner ? ' · ' + esc(f.owner.nick) : ''}</option>`
+      )
+      .join('');
+
+  let html = `<div class="rk-list">`;
+  for (let i = 1; i <= 15; i++)
+    html += `<div class="rk-line"><span class="rk-num">${i}</span>
+      <select data-p4p-pos="${i}">${opts(board.pos?.[i] || '')}</select></div>`;
+  html += `</div><div class="rk-nr-head">N/R</div><div class="rk-list">`;
+  for (let i = 0; i < 4; i++)
+    html += `<div class="rk-line"><span class="rk-num">N/R</span>
+      <select data-p4p-nr="${i}">${opts(board.nr?.[i] || '')}</select></div>`;
+  html += `</div>
+  <div class="rk-actions">
+    <button class="btn gold" id="p4p-save">Сохранить P4P</button>
+    <button class="btn tiny danger" id="p4p-clear">Очистить P4P</button>
+    <span class="muted small" id="rk-msg"></span>
+  </div>`;
+
+  $('#rk-editor').innerHTML = html;
+
+  $('#p4p-save').addEventListener('click', async () => {
+    const pos = {};
+    $$('#rk-editor [data-p4p-pos]').forEach((s) => {
+      if (s.value) pos[s.dataset.p4pPos] = s.value;
+    });
+    const nr = $$('#rk-editor [data-p4p-nr]').map((s) => s.value).filter(Boolean);
+    try {
+      await adminApi('/api/admin/ranks/p4p', { pos, nr });
+      toast('P4P обновлён');
+      await loadAdmin();
+      await loadRanks().catch(() => {});
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+
+  $('#p4p-clear').addEventListener('click', async () => {
+    if (!confirm('Очистить P4P?')) return;
+    await adminApi('/api/admin/ranks/p4p', { pos: {}, nr: [] });
+    toast('P4P очищен');
     await loadAdmin();
     await loadRanks().catch(() => {});
   });
