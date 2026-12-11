@@ -142,8 +142,8 @@
     <div class="ph-eyebrow">Официальные рейтинги SASFC</div>
     <h1>Рейтинги лиги</h1>
     <p class="ph-lead">
-      В рейтингах только те бойцы, кто уже подписан в лигу. Пока бойцов не берут — рейтинги пустые.
-      Топ-15 и N/R по каждому весу, обновляются после каждого карда.
+      Топ-15 и N/R по каждому весу. Места заполняются по мере того, как бойцы заходят в лигу —
+      пустое место означает, что боец ещё не заявлен.
     </p>
     <div class="legend">
       <span><i class="dot free"></i>чемпион дивизиона</span>
@@ -485,6 +485,7 @@
 
       <div class="admin-tabs">
         <button class="on" data-atab="roster">Ростер</button>
+        <button data-atab="ranks">Рейтинги</button>
         <button data-atab="requests">Заявки на бойцов <span class="badge" id="badge-req">0</span></button>
         <button data-atab="apps">Заявки в команду</button>
         <button data-atab="log">Журнал</button>
@@ -496,6 +497,14 @@
           боец снова станет свободным.
         </p>
         <div id="admin-divisions"></div>
+      </div>
+      <div id="atab-ranks" class="atab">
+        <p class="muted small">
+          Ставь бойцов на места 1–15 и в N/R. Пока место пустое — на сайте там прочерк.
+          Список — только бойцы UFC 3 этого дивизиона.
+        </p>
+        <select id="rk-div" class="rk-select"></select>
+        <div id="rk-editor"></div>
       </div>
       <div id="atab-requests" class="atab">
         <div id="admin-requests"></div>

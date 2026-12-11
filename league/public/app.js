@@ -340,76 +340,63 @@ async function loadRanks() {
   if (upd)
     upd.textContent = RANKS.updated
       ? 'обновлено ' + new Date(RANKS.updated).toLocaleString('ru-RU')
-      : 'обновление после первого карда';
+      : 'рейтинги ещё не заполнены';
 
   const wrap = $('#ranks');
   if (!wrap) return;
 
-  const withFighters = RANKS.divisions.filter((d) => d.total > 0);
-
-  if (!withFighters.length) {
-    wrap.innerHTML = `<div class="ranks-empty">
-      <div class="re-line"></div>
-      <h2>Рейтинги пусты</h2>
-      <p>В лиге пока нет бойцов. Как только участники подпишут первых бойцов — они появятся здесь:
-      чемпион дивизиона, топ-15 и N/R.</p>
-      <a class="btn gold" data-go="roster">Смотреть свободных бойцов</a>
-    </div>`;
-    return;
-  }
-
   wrap.innerHTML = RANKS.divisions
     .map((d) => {
-      if (!d.total)
-        return `<section class="rank-div empty-div">
-          <div class="rd-head"><h2>${esc(d.name)}</h2><span class="rd-en">${esc(d.en)}</span>
-            <span class="rd-count">0 бойцов в лиге</span></div>
-          <p class="muted small">В этом весе пока никого нет. Дивизион откроется, когда появится первый боец.</p>
-        </section>`;
-
       const champ = d.champion
         ? `<div class="champ-row">
              <span class="champ-belt">C</span>
              <span class="champ-name">${esc(d.champion.name)}</span>
-             <span class="champ-owner">${esc(d.champion.owner.nick)}</span>
+             ${d.champion.owner ? `<span class="champ-owner">${esc(d.champion.owner.nick)}</span>` : ''}
            </div>`
         : `<div class="champ-row vacant"><span class="champ-belt">C</span><span class="champ-name">пояс вакантен</span></div>`;
 
-      const rows = d.ranked.length
-        ? d.ranked
-            .map(
-              (r) => `<div class="rank-row">
-          <span class="rr-pos">${r.pos}</span>
-          <span class="rr-name">${esc(r.name)}</span>
-          <span class="rr-owner">${esc(r.owner.nick)}</span>
-          <span class="rr-rec">${r.rec.w}-${r.rec.l}${r.rec.d ? '-' + r.rec.d : ''}</span>
+      const posRows = d.positions
+        .map(
+          (p) => `<div class="rank-row ${p.fighter ? '' : 'empty'}">
+          <span class="rr-pos">${p.pos}</span>
+          ${
+            p.fighter
+              ? `<span class="rr-name">${esc(p.fighter.name)}</span>
+                 <span class="rr-owner">${p.fighter.owner ? esc(p.fighter.owner.nick) : ''}</span>
+                 <span class="rr-rec">${p.fighter.rec.w}-${p.fighter.rec.l}${p.fighter.rec.d ? '-' + p.fighter.rec.d : ''}</span>`
+              : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+          }
         </div>`
-            )
-            .join('')
-        : `<p class="muted small" style="padding:12px 0">Пока только чемпион — претендентов нет.</p>`;
+        )
+        .join('');
 
-      const nr = d.nr.length
-        ? `<div class="nr-block"><div class="nr-head">N/R</div>${d.nr
-            .map(
-              (r) => `<div class="rank-row nr-row">
-            <span class="rr-pos">N/R</span>
-            <span class="rr-name">${esc(r.name)}</span>
-            <span class="rr-owner">${esc(r.owner.nick)}</span>
-            <span class="rr-rec">${r.rec.w}-${r.rec.l}${r.rec.d ? '-' + r.rec.d : ''}</span>
-          </div>`
-            )
-            .join('')}</div>`
-        : '';
+      const nrRows = d.nr
+        .map(
+          (p) => `<div class="rank-row nr-row ${p.fighter ? '' : 'empty'}">
+          <span class="rr-pos">N/R</span>
+          ${
+            p.fighter
+              ? `<span class="rr-name">${esc(p.fighter.name)}</span>
+                 <span class="rr-owner">${p.fighter.owner ? esc(p.fighter.owner.nick) : ''}</span>
+                 <span class="rr-rec">${p.fighter.rec.w}-${p.fighter.rec.l}${p.fighter.rec.d ? '-' + p.fighter.rec.d : ''}</span>`
+              : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+          }
+        </div>`
+        )
+        .join('');
 
       return `<section class="rank-div">
         <div class="rd-head"><h2>${esc(d.name)}</h2><span class="rd-en">${esc(d.en)}</span>
-          <span class="rd-count">${d.total} в лиге</span></div>
+          <span class="rd-count">${d.filled ? d.filled + ' в рейтинге' : 'пусто'}</span></div>
         ${champ}
         <div class="rank-table">
           <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-owner">Владелец</span><span class="rr-rec">W-L</span></div>
-          ${rows}
+          ${posRows}
         </div>
-        ${nr}
+        <div class="nr-block">
+          <div class="nr-head">N/R</div>
+          ${nrRows}
+        </div>
       </section>`;
     })
     .join('');
@@ -732,6 +719,8 @@ async function loadAdmin() {
         .join('')
     : '<p class="muted">Заявок в команду нет.</p>';
 
+  renderRankEditor(st);
+
   $('#admin-log').innerHTML = `<div class="alog">${st.log
     .map((l) => `<div><b>${new Date(l.ts).toLocaleTimeString('ru-RU')}</b> — ${esc(l.text)}</div>`)
     .join('')}</div>`;
@@ -744,6 +733,88 @@ $('#btn-reset').addEventListener('click', async () => {
   await loadAdmin();
   await loadSite();
 });
+
+/* ====================== АДМИН: РЕЙТИНГИ ====================== */
+let ADM = null;
+
+function renderRankEditor(st) {
+  ADM = st;
+  const sel = $('#rk-div');
+  if (!sel) return;
+  if (!sel.options.length) {
+    sel.innerHTML = st.divisions.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    sel.addEventListener('change', () => drawRankEditor());
+  }
+  drawRankEditor();
+}
+
+function drawRankEditor() {
+  if (!ADM) return;
+  const divId = $('#rk-div').value;
+  const d = ADM.divisions.find((x) => x.id === divId);
+  if (!d) return;
+
+  const board = ADM.board?.[divId] || { pos: {}, nr: [], champion: null };
+  const all = SITE.divisions.find((x) => x.id === divId)?.fighters || [];
+  const opts = (selected) =>
+    `<option value="">— пусто —</option>` +
+    all
+      .map(
+        (f) =>
+          `<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${esc(f.name)}${f.owner ? ' · ' + esc(f.owner.nick) : ''}</option>`
+      )
+      .join('');
+
+  let html = `<div class="rk-champ">
+    <label>Чемпион дивизиона</label>
+    <select data-champ="1">${opts(board.champion || '')}</select>
+  </div>
+  <div class="rk-list">`;
+
+  for (let i = 1; i <= 15; i++) {
+    html += `<div class="rk-line"><span class="rk-num">${i}</span>
+      <select data-pos="${i}">${opts(board.pos?.[i] || '')}</select></div>`;
+  }
+  html += `</div><div class="rk-nr-head">N/R</div><div class="rk-list">`;
+  for (let i = 0; i < 4; i++) {
+    html += `<div class="rk-line"><span class="rk-num">N/R</span>
+      <select data-nr="${i}">${opts(board.nr?.[i] || '')}</select></div>`;
+  }
+  html += `</div>
+  <div class="rk-actions">
+    <button class="btn gold" id="rk-save">Сохранить рейтинги</button>
+    <button class="btn tiny danger" id="rk-clear">Очистить дивизион</button>
+    <span class="muted small" id="rk-msg"></span>
+  </div>`;
+
+  $('#rk-editor').innerHTML = html;
+
+  $('#rk-save').addEventListener('click', async () => {
+    const pos = {};
+    $$('#rk-editor [data-pos]').forEach((s) => {
+      if (s.value) pos[s.dataset.pos] = s.value;
+    });
+    const nr = $$('#rk-editor [data-nr]').map((s) => s.value).filter(Boolean);
+    const champion = $('#rk-editor [data-champ]').value || null;
+    try {
+      await adminApi('/api/admin/ranks/board', { div: divId, pos, nr, champion });
+      $('#rk-msg').textContent = 'сохранено';
+      toast('Рейтинги обновлены');
+      await loadAdmin();
+      await loadRanks().catch(() => {});
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+
+  $('#rk-clear').addEventListener('click', async () => {
+    if (!confirm('Очистить весь дивизион в рейтингах?')) return;
+    await adminApi('/api/admin/ranks/board', { div: divId, pos: {}, nr: [], champion: null });
+    toast('Дивизион очищен');
+    await loadAdmin();
+    await loadRanks().catch(() => {});
+  });
+}
 
 /* ====================== BOOT ====================== */
 (async function boot() {

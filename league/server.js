@@ -18,6 +18,8 @@ const blank = () => ({
   requests: [], // {id, fighterId, nick, tg, ts}
   applications: [], // {id, nick, tg, answers, ts}
   ranks: {}, // fighterId -> { w, l, d }
+  // доска рейтингов, которую владелец заполняет вручную
+  board: {}, // div -> { pos: { 1..15: fighterId }, nr: [fighterId...] }
   ranksDirty: false,
   log: [], // {ts, text}
 });
@@ -113,6 +115,7 @@ app.get('/api/admin/state', auth, (req, res) => {
     applications: state.applications.slice(0, 50),
     log: state.log.slice(0, 80),
     ranks: state.ranks,
+    board: state.board,
     divisions: DIVISIONS.map((d) => ({
       ...d,
       fighters: FIGHTERS.filter((f) => f.div === d.id).map((f) => ({
@@ -152,6 +155,23 @@ app.post('/api/admin/release', auth, (req, res) => {
   note(`освобождён: ${f.name}${o ? ' (был ' + o.nick + ')' : ''}`);
   save();
   res.json({ ok: true, owners: state.owners });
+});
+
+// доска рейтингов: сохранить расстановку по дивизиону
+app.post('/api/admin/ranks/board', auth, (req, res) => {
+  const { div, pos, nr, champion } = req.body || {};
+  if (!DIVISIONS.some((d) => d.id === div)) return res.status(400).json({ error: 'нет такого дивизиона' });
+  const clean = { pos: {}, nr: [], champion: champion || null };
+  for (let i = 1; i <= 15; i++) {
+    const id = pos?.[i] || pos?.[String(i)] || null;
+    if (id && byId(id)) clean.pos[i] = id;
+  }
+  for (const id of nr || []) if (id && byId(id)) clean.nr.push(id);
+  state.board[div] = clean;
+  state.ranksUpdated = Date.now();
+  note(`рейтинги обновлены: ${div}`);
+  save();
+  res.json({ ok: true });
 });
 
 // рейтинги в админке: кто в лиге и их рекорды
@@ -197,30 +217,31 @@ app.post('/api/admin/reset', auth, (req, res) => {
 });
 
 /* ---------- рейтинги ---------- */
-// рейтинг строится ТОЛЬКО из бойцов, взятых в лигу. Пусто — значит пусто.
+// Доска рейтингов: 15 пронумерованных мест + N/R. Заполняется вручную из админки.
+// Пока владелец не поставил бойца — место пустое.
 const rankRec = (id) => state.ranks[id] || { w: 0, l: 0, d: 0 };
+const boardOf = (div) => state.board[div] || { pos: {}, nr: [] };
 
 function divisionRanks(div) {
-  const members = FIGHTERS.filter((f) => f.div === div && state.owners[f.id]);
-  const score = (f) => {
-    const r = rankRec(f.id);
-    const base = r.w * 3 - r.l * 2 + r.d;
-    return base * 100 + (60 - FIGHTERS.filter((x) => x.div === div).findIndex((x) => x.id === f.id));
-  };
-  const sorted = members.slice().sort((a, b) => score(b) - score(a));
-  const champ = sorted[0] || null;
-  const rest = sorted.slice(1);
+  const b = boardOf(div);
+  const row = (id) =>
+    id && byId(id)
+      ? { id, name: byId(id).name, owner: state.owners[id] || null, rec: rankRec(id) }
+      : null;
+
+  const pos = [];
+  for (let i = 1; i <= 15; i++) pos.push({ pos: i, fighter: row(b.pos?.[i]) });
+
+  const nr = [];
+  for (let i = 0; i < 4; i++) nr.push({ idx: i + 1, fighter: row(b.nr?.[i]) });
+
+  const champId = b.champion && byId(b.champion) ? b.champion : null;
+
   return {
-    champion: champ ? { id: champ.id, name: champ.name, owner: state.owners[champ.id] } : null,
-    ranked: rest.slice(0, 15).map((f, i) => ({
-      pos: i + 1, id: f.id, name: f.name,
-      owner: state.owners[f.id], rec: rankRec(f.id),
-    })),
-    nr: rest.slice(15, 19).map((f) => ({
-      id: f.id, name: f.name,
-      owner: state.owners[f.id], rec: rankRec(f.id),
-    })),
-    total: members.length,
+    champion: champId ? row(champId) : null,
+    positions: pos,
+    nr,
+    filled: pos.filter((x) => x.fighter).length + nr.filter((x) => x.fighter).length,
   };
 }
 

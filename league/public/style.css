@@ -513,3 +513,31 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:.18em 0 .4em}
 .rk-item button{padding:5px 9px;font-size:11px}
 .rk-div{border-top:1px solid var(--line);padding:14px 0}
 .rk-div h3{font-size:13px;margin:0 0 10px;font-family:var(--sans);font-weight:600;letter-spacing:.04em}
+
+/* пустые строки рейтинга */
+.rank-row.empty{opacity:.5}
+.rank-row.empty .empty-name{color:var(--dim2);font-family:var(--mono)}
+.rank-row.nr-row.empty{opacity:.42}
+
+/* админ: редактор рейтингов */
+.rk-select{
+  width:100%;max-width:340px;background:#0b0c0e;border:1px solid var(--line2);color:var(--ink);
+  padding:10px 12px;font:inherit;font-size:13px;border-radius:2px;outline:none;margin:12px 0 18px
+}
+.rk-select:focus{border-color:var(--gold)}
+.rk-champ{margin-bottom:16px}
+.rk-champ label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+.rk-champ select{
+  width:100%;background:#0b0c0e;border:1px solid #4a3d1c;color:var(--ink);
+  padding:10px 12px;font:inherit;font-size:13px;border-radius:2px;outline:none
+}
+.rk-list{display:flex;flex-direction:column;gap:5px}
+.rk-line{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
+.rk-num{font-family:var(--mono);font-size:11px;color:var(--gold);text-align:center}
+.rk-line select{
+  width:100%;background:var(--panel);border:1px solid var(--line);color:var(--ink2);
+  padding:8px 10px;font:inherit;font-size:12.5px;border-radius:2px;outline:none
+}
+.rk-line select:focus{border-color:var(--gold);color:var(--ink)}
+.rk-nr-head{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim2);margin:18px 0 8px}
+.rk-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
