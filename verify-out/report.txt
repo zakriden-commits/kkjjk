@@ -1,8 +1,38 @@
-run start 2026-12-11T00:30:20.7577526+00:00
-editor=C:\godot\Godot_v4.7.2-stable_win64.exe len=180858888
-tpz=1281349702
-template windows_debug_x86_64.exe 103176704
-template windows_release_x86_64.exe 109268480
-import done
-export target=D:\a\kkjjk\kkjjk\ci-probe\build\Game.exe
-export-log: [  50% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m | [  50% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m | [  50% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m | [92m[ DONE ][39m [1msavepack[22m | [0m | 
+run start 2026-12-11T00:38:49.6955104+00:00
+=== download editor @ 00:38:49
+=== download templates @ 00:38:51
+=== import @ 00:39:07
+=== export @ 00:39:16
+exported len=109278232
+=== run exported @ 00:39:20
+game exited=True sec=21.9
+exitcode=0
+=== collect @ 00:39:42
+userdir exists=True
+file logs 1
+file objectdb_snapshots 1
+file shader_cache 1
+file vulkan 1
+file gpu.txt 81
+file perf.txt 103
+file shot.png 6439
+file steps.txt 103
+--- steps.txt
+ready | fps_hint=1
+process1 | fps_hint=1
+frame3 | fps_hint=1
+shot12 | fps_hint=1
+quit225 | fps_hint=14
+
+--- perf.txt
+adapter_name=Microsoft Basic Render Driver
+api=12_0
+renderer=forward_plus
+measured_fps=13.7
+frames=200
+
+--- gpu.txt
+adapter=Microsoft Basic Render Driver api=12_0 driver=vulkan method=forward_plus
+
+shot copied
+run end 2026-12-11T00:39:42.1511578+00:00
