@@ -1,15 +1,8 @@
-bisect start 2026-12-10T23:37:54.9349345+00:00
-sha Template.exe c95d68e205e2a9d1baa774b03b63b974abc252e0cada6ef19b9c217d51c4e7bb
-sha hello 657986e250968fad29d29aec71f7d0ceda5ab5d45b20acd905c1b926e8b99389
-bigtest size=83886080
-NATIVE hello : pid=7368 started
-  hello exit=0
-NATIVE bigtest : pid=3172 started
-  bigtest exit=0
-NATIVE template : Win32 native=193 msg=An error occurred trying to start process 'ci-out\delivery\Template.exe' with working directory 'D:\a\kkjjk\kkjjk\ci-out\delivery'. The specified executable is not a valid application for this OS platform.
-NATIVE game : Win32 native=193 msg=An error occurred trying to start process 'ci-out\delivery\StubGame.exe' with working directory 'D:\a\kkjjk\kkjjk\ci-out\delivery'. The specified executable is not a valid application for this OS platform.
---- call operator
-call-err: Program 'Template.exe' failed to run: An error occurred trying to start process 'D:\a\kkjjk\kkjjk\ci-out\delivery\Template.exe' with working directory 'D:\a\kkjjk\kkjjk'. The specified executable is not a valid application for this OS platform.At D:\a\_temp\f787d955-12da-4dae-a699-4844b8dce39b.ps1:34 char:12
-+ try { $o = & "ci-out\delivery\Template.exe" --version 2>&1 | Out-Stri …
-+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.
-bisect end 2026-12-10T23:37:55.2699143+00:00
+run start 2026-12-11T00:00:24.8391365+00:00
+official-big  len=180858888 -> OK exit=0
+TEMPLATE as-is -> FAIL native=193
+template 4MB prefix -> FAIL native=193
+patched p_noexport -> FAIL native=193
+patched p_noexceptions -> FAIL native=193
+patched p_noreloc -> FAIL native=193
+run end 2026-12-11T00:00:30.5001462+00:00
