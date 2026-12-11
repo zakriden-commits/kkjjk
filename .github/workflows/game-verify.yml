@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/**"]
-    paths: [".github/workflows/game-verify.yml", "ci-out/**"]
+    paths: [".github/workflows/game-verify.yml", "ci-probe/**", "game/**"]
 permissions:
   contents: write
 jobs:
@@ -12,7 +12,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bisect why the loader rejects our PE
+      - name: Render the project with the official Godot 4.7.2 (D3D12)
         shell: pwsh
         timeout-minutes: 15
         run: |
@@ -20,46 +20,34 @@ jobs:
           $log = Join-Path $PWD "verify-out\report.txt"
           function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $log } catch {} }
           "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $log
-          function TryNative($label, $path, $a) {
-            try {
-              $psi = New-Object System.Diagnostics.ProcessStartInfo
-              $psi.FileName = $path; $psi.UseShellExecute = $false
-              $psi.WorkingDirectory = (Split-Path (Resolve-Path $path).Path)
-              if ($a) { $psi.Arguments = ($a -join " ") }
-              $p = [System.Diagnostics.Process]::Start($psi)
-              $ok = $p.WaitForExit(25000)
-              if ($ok) { return "OK exit=$($p.ExitCode)" } else { try { $p.Kill() } catch {}; return "OK running" }
-            } catch [System.ComponentModel.Win32Exception] {
-              return "FAIL native=$($_.Exception.NativeErrorCode)"
-            } catch { return "FAIL $($_.Exception.GetType().Name) $($_.Exception.Message)" }
-          }
-          # control 1: official 110 MB Godot editor binary
-          try {
-            curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
-            Expand-Archive godot.zip -DestinationPath C:\godot -Force
-            $big = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-            if ($big) { W ("official-big  len=" + (Get-Item $big).Length + " -> " + (TryNative "official-big" $big @("--version"))) }
-            else { W ("official-big missing: " + ((Get-ChildItem C:\godot | Select-Object -ExpandProperty Name) -join ",")) }
-          } catch { W "official download failed: $($_.Exception.Message)" }
-          W ("TEMPLATE as-is -> " + (TryNative "template" "ci-out\delivery\Template.exe" @("--version")))
-          # control 2: truncate the template to 1 MB - header stays, sections become incomplete
-          $b = [System.IO.File]::ReadAllBytes((Resolve-Path "ci-out\delivery\Template.exe").Path)
-          [System.IO.File]::WriteAllBytes("small4mb.exe", $b[0..4194303])
-          W ("template 4MB prefix -> " + (TryNative "small4mb" "small4mb.exe" @("--version")))
-          # patch 1: drop export directory
-          $d = [System.IO.File]::ReadAllBytes((Resolve-Path "ci-out\delivery\Template.exe").Path)
-          $pe = [System.BitConverter]::ToInt32($d, 0x3c)
-          $opt = $pe + 24
-          function CopyAndZero($arr, $offset, $name) {
-            $x = [byte[]]$arr.Clone()
-            [System.Array]::Clear($x, $offset, 8)
-            [System.IO.File]::WriteAllBytes($name, $x)
-          }
-          CopyAndZero $d ($opt + 112) "p_noexport.exe"
-          CopyAndZero $d ($opt + 112 + 3*8) "p_noexceptions.exe"
-          CopyAndZero $d ($opt + 112 + 5*8) "p_noreloc.exe"
-          foreach ($v in @("p_noexport","p_noexceptions","p_noreloc")) {
-            W ("patched $v -> " + (TryNative $v "$PWD\$v.exe" @("--version")))
+          curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
+          Expand-Archive godot.zip -DestinationPath C:\godot -Force
+          $editor = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe).FullName
+          W "editor=$editor len=$((Get-Item $editor).Length)"
+          # import the probe project (headless, no window)
+          $imp = & $editor --headless --path ci-probe --import 2>&1 | Out-String
+          W "import-last: " + (($imp -split "`n" | Select-Object -Last 4) -join " | ")
+          # render with D3D12 for 240 frames then quit
+          $t0 = Get-Date
+          $out = & $editor --path ci-probe --rendering-driver d3d12 --resolution 960x540 --quit-after 240 2>&1 | Out-String
+          $dt = ((Get-Date) - $t0).TotalSeconds
+          W ("render exit=$LASTEXITCODE seconds=" + [math]::Round($dt,1))
+          W "render-out: " + (($out -split "`n" | Select-Object -First 12) -join " | ")
+          W "gpu.txt: " + (if (Test-Path ci-probe\gpu.txt) { Get-Content ci-probe\gpu.txt -Raw } else { "absent" })
+          W "perf.txt: " + (if (Test-Path ci-probe\perf.txt) { Get-Content ci-probe\perf.txt -Raw } else { "absent" })
+          if (Test-Path ci-probe\shot.png) {
+            Copy-Item ci-probe\shot.png "verify-out\shot_d3d12.png" -Force
+            W ("shot.png copied from ci-probe")
+          } else {
+            # probe writes to user:// when the res:// fallback is read-only
+            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
+            if (Test-Path (Join-Path $base "shot.png")) {
+              Copy-Item (Join-Path $base "shot.png") "verify-out\shot_d3d12.png" -Force
+              W "shot.png copied from appdata"
+              foreach ($n in @("perf.txt","gpu.txt","steps.txt")) {
+                if (Test-Path (Join-Path $base $n)) { W "--- $n"; W (Get-Content (Join-Path $base $n) -Raw) }
+              }
+            } else { W "no shot.png produced" }
           }
           "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
@@ -71,7 +59,7 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: PE bisect results"
+          git commit -m "ci: real render result (official 4.7.2, D3D12)"
           git pull --rebase -X ours origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
           if ($LASTEXITCODE -ne 0) { throw "push failed" }
