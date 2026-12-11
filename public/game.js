@@ -68,8 +68,9 @@ torch.position.set(0,0,0);torch.target.position.set(0,-.08,-1);
 camera.add(torch);camera.add(torch.target);
 const torchFill=new THREE.PointLight(0xff9a6a,0,7);camera.add(torchFill);
 // Soft shadows from the torch plus a cheap screen grade (vignette + grain).
-try{setupShadows(renderer,camera,torch)}catch(error){console.warn('shadows off',error)}
-const grade=createGrade(renderer);
+const VISUALS=localStorage.getItem('deni-quality')!=='low'&&new URLSearchParams(location.search).get('visuals')!=='0';
+if(VISUALS)try{setupShadows(renderer,camera,torch)}catch(error){console.warn('shadows off',error)}
+const grade=VISUALS?createGrade(renderer):{update(){},overlay:null};
 const flickerLamps=[];
 
 // ---------------------------------------------------------------- state
