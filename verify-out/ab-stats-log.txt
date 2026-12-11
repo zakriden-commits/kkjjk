@@ -1,0 +1,30 @@
+{
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_off_spawn.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 2.63,
+    "stdDev": 8.58,
+    "blackShare": 0.976
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_off_walk.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 2.41,
+    "stdDev": 8.54,
+    "blackShare": 0.976
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_spawn.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 2.1,
+    "stdDev": 5.78,
+    "blackShare": 0.986
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_walk.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 1.95,
+    "stdDev": 5.74,
+    "blackShare": 0.986
+  }
+}

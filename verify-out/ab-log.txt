@@ -1,0 +1,16 @@
+visuals_on: errors=none
+visuals_off: errors=none
+node:fs:2430
+    return binding.writeFileUtf8(
+                   ^
+
+Error: EBUSY: resource busy or locked, open 'D:\a\kkjjk\kkjjk\verify-out\ab-log.txt'
+    at Object.writeFileSync (node:fs:2430:20)
+    at file:///D:/a/kkjjk/kkjjk/tools/ci/browser-ab.mjs:60:4 {
+  errno: -4082,
+  code: 'EBUSY',
+  syscall: 'open',
+  path: 'D:\\a\\kkjjk\\kkjjk\\verify-out\\ab-log.txt'
+}
+
+Node.js v22.23.5

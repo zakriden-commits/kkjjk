@@ -1,0 +1,4 @@
+verify-out\ab_visuals_on_spawn.png
+verify-out\ab_visuals_on_walk.png
+verify-out\ab_visuals_off_spawn.png
+verify-out\ab_visuals_off_walk.png
