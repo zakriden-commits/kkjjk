@@ -1,5 +1,8 @@
+spawn: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":0,"walls":0,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":false,"wallInstanced":-1}
 walk into pit
+after walk: {"room":"main","playing":true,"x":4.5,"z":6.01,"yaw":3.14,"mazeCells":0,"walls":0,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":false,"wallInstanced":-1}
 lift choice: no-dialog:
 state: {"place":"","inv":false,"modal":false}
+after lift: {"room":"main","playing":true,"x":4.5,"z":6.01,"yaw":3.14,"mazeCells":0,"walls":0,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":false,"wallInstanced":-1}
 shot: verify-out\basement.png
 errors: none
