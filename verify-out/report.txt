@@ -1,12 +1,8 @@
-run start 2026-12-11T00:25:16.0497677+00:00
+run start 2026-12-11T00:30:20.7577526+00:00
 editor=C:\godot\Godot_v4.7.2-stable_win64.exe len=180858888
 tpz=1281349702
 template windows_debug_x86_64.exe 103176704
 template windows_release_x86_64.exe 109268480
 import done
-export-log: [0m | ERROR: Prepare Template: The given export path doesn't exist. |    at: add_message (./editor/export/editor_export_platform.h:270) | ERROR: Project export for preset "Windows Desktop" failed. |    at: _fs_changed (editor/editor_node.cpp:1417) | 
-EXPORT FAILED - no exe
-userdir=C:\Users\runneradmin\AppData\Roaming\Godot\app_userdata\RenderProbe exists=True
-file objectdb_snapshots 1
-file .recovery_mode_lock 0
-run end 2026-12-11T00:25:37.7094430+00:00
+export target=D:\a\kkjjk\kkjjk\ci-probe\build\Game.exe
+export-log: [  50% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m | [  50% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m | [  50% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m | [92m[ DONE ][39m [1msavepack[22m | [0m | 
