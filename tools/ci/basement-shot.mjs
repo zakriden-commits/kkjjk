@@ -52,6 +52,21 @@ say('after lift: ' + JSON.stringify(await dbg()));
 
 // 3) let the lift door animation finish and a few frames render with the torch on
 await new Promise((r) => setTimeout(r, 6000));
+
+// 4) look down at an item so the held-model/camera path is exercised too.
+//    The debug hook places items via the server's spot format; the ones at
+//    z=16..24 are a short walk north of the lift.
+const itemShot = async (name, dx, dy) => {
+	await page.mouse.move(640, 360);
+	await page.mouse.down();
+	await page.mouse.move(640 + dx, 360 + dy, { steps: 8 });
+	await page.mouse.up();
+	await new Promise((r) => setTimeout(r, 900));
+	const f = path.join(OUT, `basement_${name}.png`);
+	await page.screenshot({ path: f });
+	say('extra shot: ' + f);
+};
+await itemShot('look_down', 0, 220);
 say('final: ' + JSON.stringify(await dbg()));
 
 const shot = path.join(OUT, `basement${QS ? '_' + QS.replace(/[^a-z0-9]/gi, '') : ''}.png`);

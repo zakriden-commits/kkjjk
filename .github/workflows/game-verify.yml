@@ -39,6 +39,7 @@ jobs:
           "browser-check exit=$LASTEXITCODE" | Out-File -Append -Encoding utf8 verify-out/browser-check-log.txt
           node tools/ci/basement-shot.mjs verify-out "" 2>&1 | Tee-Object -FilePath verify-out/basement-log-default.txt
           node tools/ci/basement-shot.mjs verify-out "?visuals=0" 2>&1 | Tee-Object -FilePath verify-out/basement-log-plain.txt
+          node tools/ci/basement-shot.mjs verify-out "?debug=1" 2>&1 | Tee-Object -FilePath verify-out/basement-log-lookdown.txt
           $pngs = Get-ChildItem verify-out -Filter "basement*.png" | ForEach-Object { $_.FullName }
           if ($pngs) { node tools/ci/image-stats.mjs verify-out/basement-stats.json @pngs 2>&1 | Out-File -Encoding utf8 verify-out/basement-stats-log.txt }
           node tools/ci/browser-ab.mjs verify-out 2>&1 | Tee-Object -FilePath verify-out/ab-log.txt
