@@ -1,0 +1,7 @@
+spawn: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":0,"walls":0,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":false,"wallInstanced":-1}
+entered basement: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":true,"modal":false,"place":"","basementVisible":false,"wallInstanced":2}
+state: {"place":"","inv":false,"modal":false}
+after lift: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":true,"modal":false,"place":"","basementVisible":false,"wallInstanced":2}
+final: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":true,"modal":false,"place":"","basementVisible":false,"wallInstanced":2}
+shot: verify-out\basement_visuals0.png
+errors: none

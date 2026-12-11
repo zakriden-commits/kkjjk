@@ -2,29 +2,29 @@
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_off_spawn.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 2.63,
-    "stdDev": 8.58,
-    "blackShare": 0.976
+    "meanLuma": 33.85,
+    "stdDev": 26.65,
+    "blackShare": 0.125
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_off_walk.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 2.44,
-    "stdDev": 8.54,
-    "blackShare": 0.976
+    "meanLuma": 27.23,
+    "stdDev": 17.79,
+    "blackShare": 0
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_spawn.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 2.1,
-    "stdDev": 5.78,
-    "blackShare": 0.986
+    "meanLuma": 28.39,
+    "stdDev": 22.29,
+    "blackShare": 0.152
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_walk.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 1.97,
-    "stdDev": 5.74,
-    "blackShare": 0.986
+    "meanLuma": 27.21,
+    "stdDev": 18.96,
+    "blackShare": 0.063
   }
 }

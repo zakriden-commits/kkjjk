@@ -1,0 +1,30 @@
+{
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_lb8.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 22.04,
+    "stdDev": 15.3,
+    "blackShare": 0.076
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_lb8visuals0.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 25.82,
+    "stdDev": 19.85,
+    "blackShare": 0.017
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_visuals0.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 23.45,
+    "stdDev": 7.2,
+    "blackShare": 0
+  },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 21.74,
+    "stdDev": 7.29,
+    "blackShare": 0.003
+  }
+}
