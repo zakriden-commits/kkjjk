@@ -33,40 +33,33 @@ jobs:
               return "FAIL native=$($_.Exception.NativeErrorCode)"
             } catch { return "FAIL $($_.Exception.GetType().Name) $($_.Exception.Message)" }
           }
-          # control: official 110 MB Godot editor (same release we know renders on this image)
+          # control 1: official 110 MB Godot editor binary
           try {
             curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
             Expand-Archive godot.zip -DestinationPath C:\godot -Force
             $big = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-            if ($big) { W ("official-big  " + (Get-Item $big).Length + " -> " + (TryNative "official-big" $big @("--version"))) }
-            else { W "official-big missing: " + ((Get-ChildItem C:\godot | Select-Object -ExpandProperty Name) -join ",") }
+            if ($big) { W ("official-big  len=" + (Get-Item $big).Length + " -> " + (TryNative "official-big" $big @("--version"))) }
+            else { W ("official-big missing: " + ((Get-ChildItem C:\godot | Select-Object -ExpandProperty Name) -join ",")) }
           } catch { W "official download failed: $($_.Exception.Message)" }
-          W ("small hello    -> " + (TryNative "hello" "ci-out\bisect\hello_console.exe" @()))
-          W ("small export   -> " + (TryNative "va_export" "ci-out\bisect\va_export.exe" @()))
-          W ("small strip    -> " + (TryNative "va_strip" "ci-out\bisect\va_strip.exe" @()))
-          W ("small emutls   -> " + (TryNative "va_tls" "ci-out\bisect\va_tls.exe" @()))
           W ("TEMPLATE as-is -> " + (TryNative "template" "ci-out\delivery\Template.exe" @("--version")))
-          # patched copies are generated on the runner to keep the repo small
-          & python -c @"
-import struct
-src = r'ci-out\delivery\Template.exe'
-d = bytearray(open(src,'rb').read())
-pe = struct.unpack_from('<I', d, 0x3c)[0]
-opt = pe + 24
-names = {0:'export',2:'rsrc',6:'debug',9:'tls',12:'iat'}
-for idx, nm in names.items():
-    x = bytearray(d)
-    struct.pack_into('<II', x, opt + 112 + idx*8, 0, 0)
-    open('p_no' + nm + '.exe','wb').write(bytes(x))
-# rename the api-ms-win-crt-private import to KERNEL32 (same in-place buffer)
-i = bytes(d).find(b'api-ms-win-crt-private-l1-1-0.dll')
-x = bytearray(d)
-x[i:i+32] = b'KERNEL32.dll'.ljust(32, b'\0')
-open('p_nocrtprivate.exe','wb').write(bytes(x))
-print('generated', sorted(__import__('os').listdir('.')))
-"@ 2>&1 | Out-File -Append -Encoding utf8 $log
-          foreach ($v in @("p_noexport","p_norsrc","p_nodebug","p_notls","p_noiat","p_nocrtprivate")) {
-            if (Test-Path "$v.exe") { W ("patched $v -> " + (TryNative $v "$PWD\$v.exe" @("--version"))) }
+          # control 2: truncate the template to 1 MB - header stays, sections become incomplete
+          $b = [System.IO.File]::ReadAllBytes((Resolve-Path "ci-out\delivery\Template.exe").Path)
+          [System.IO.File]::WriteAllBytes("small4mb.exe", $b[0..4194303])
+          W ("template 4MB prefix -> " + (TryNative "small4mb" "small4mb.exe" @("--version")))
+          # patch 1: drop export directory
+          $d = [System.IO.File]::ReadAllBytes((Resolve-Path "ci-out\delivery\Template.exe").Path)
+          $pe = [System.BitConverter]::ToInt32($d, 0x3c)
+          $opt = $pe + 24
+          function CopyAndZero($arr, $offset, $name) {
+            $x = [byte[]]$arr.Clone()
+            [System.Array]::Clear($x, $offset, 8)
+            [System.IO.File]::WriteAllBytes($name, $x)
+          }
+          CopyAndZero $d ($opt + 112) "p_noexport.exe"
+          CopyAndZero $d ($opt + 112 + 3*8) "p_noexceptions.exe"
+          CopyAndZero $d ($opt + 112 + 5*8) "p_noreloc.exe"
+          foreach ($v in @("p_noexport","p_noexceptions","p_noreloc")) {
+            W ("patched $v -> " + (TryNative $v "$PWD\$v.exe" @("--version")))
           }
           "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $log
           Get-Content $log
@@ -79,5 +72,6 @@ print('generated', sorted(__import__('os').listdir('.')))
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
           git commit -m "ci: PE bisect results"
-          git pull --rebase origin $env:GITHUB_REF_NAME
+          git pull --rebase -X ours origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
+          if ($LASTEXITCODE -ne 0) { throw "push failed" }
