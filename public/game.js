@@ -667,6 +667,15 @@ window.__deniDebug=()=>({room,playing,x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),ya
  liftScreen:!document.querySelector('#lift-screen').hidden,modal:!document.querySelector('#modal').hidden,
  place:document.querySelector('#place-notice').textContent||'',basementVisible:basement.visible,
  wallInstanced:maze?maze.group.children.filter(c=>c.isInstancedMesh).length:-1});
+// Test hook: lets the automated browser check render the basement without
+// fighting headless keyboard focus. Only active with ?debug=1 in the URL.
+if(PARAMS.get('debug')==='1')window.__deniEnterBasement=()=>{
+ handle({type:'lift',instance:1,n:13,seed:1,together:false,slot:0,own:'akA',
+  spots:{hammer:{x:4,z:8},crowbar:{x:-8,z:4},akA:{x:8,z:-4},akB:{x:-4,z:-8},rpg:{x:12,z:12},cameraA:{x:-12,z:12},cameraB:{x:0,z:12}},
+  ammo:30,puzzle:{crowbar:false,hammer:false,akA:false,akB:false,nails:false,boards:false,door:false}});
+ screen.hidden=true;inTransition=false;lastLiftStart=0;
+ return window.__deniDebug();
+};
 preloadCharacters();
 // Installable app: on Android this opens without the browser address bar.
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
