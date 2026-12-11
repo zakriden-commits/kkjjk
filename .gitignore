@@ -11,3 +11,6 @@ tpz/
 verify-out/*.tmp
 tools/templates/*.exe
 ci-probe/build/
+
+# dev-only render probe
+game/rtest.html
