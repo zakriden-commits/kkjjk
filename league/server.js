@@ -61,20 +61,52 @@ const SEED = {
     'heavy-1':   { nick: '@sasnytg', tg: '@sasnytg' },                // Стипе Миочич
     'heavy-5':   { nick: '@sasnytg', tg: '@sasnytg' },                // Фрэнсис Нганну
   },
+  // рекорды после SASFC 1
+  recs: {
+    'light-3':  { w: 1, l: 0, d: 0 },   // Фергюсон — сабмишен над Хукером
+    'light-45': { w: 0, l: 1, d: 0 },   // Хукер
+    'light-8':  { w: 1, l: 0, d: 0 },   // Гэтжи — раздельное решение над Конором
+    'light-1':  { w: 0, l: 1, d: 0 },   // Макгрегор
+    'welter-1': { w: 1, l: 0, d: 0 },   // Вудли — сабмишен над Усманом
+    'welter-9': { w: 0, l: 1, d: 0 },   // Усман
+    'heavy-1':  { w: 1, l: 0, d: 0 },   // Миочич — TKO над Нганну
+    'heavy-5':  { w: 0, l: 1, d: 0 },   // Нганну
+    'feather-2':{ w: 0, l: 0, d: 0 },   // Холлоуэй — без боя
+  },
+  // расстановка после SASFC 1
+  pos: {
+    light:  { 1: 'light-3', 2: 'light-8' },   // Фергюсон №1, Гэтжи №2
+    welter: { 1: 'welter-1' },                // Вудли №1
+    heavy:  { 1: 'heavy-1' },                 // Миочич №1
+  },
   nr: {
     feather: ['feather-2'],
-    light: ['light-1', 'light-3', 'light-8', 'light-45'],
-    welter: ['welter-1', 'welter-9'],
+    light: ['light-1', 'light-45'],           // Макгрегор, Хукер
+    welter: ['welter-9'],                     // Усман
     lheavy: [],
-    heavy: ['heavy-1', 'heavy-5'],
+    heavy: ['heavy-5'],                       // Нганну
   },
 };
 
 function applySeed() {
+  for (const [id, rec] of Object.entries(SEED.recs || {})) {
+    if (!byId(id)) continue;
+    if (!state.ranks[id]) state.ranks[id] = { ...rec };
+  }
   for (const [id, owner] of Object.entries(SEED.owners)) {
     if (!byId(id)) continue;
     if (!state.owners[id]) state.owners[id] = { ...owner, since: Date.now() };
     if (!state.ranks[id]) state.ranks[id] = { w: 0, l: 0, d: 0 };
+  }
+  for (const [div, pos] of Object.entries(SEED.pos || {})) {
+    const b = state.board[div] || (state.board[div] = { pos: {}, nr: [], champion: null });
+    b.pos = b.pos || {};
+    for (const [slot, id] of Object.entries(pos)) {
+      if (!byId(id)) continue;
+      if (Object.values(b.pos).includes(id)) continue;
+      if (!b.pos[slot]) b.pos[slot] = id;
+    }
+    b.nr = (b.nr || []).filter((x) => !Object.values(b.pos).includes(x));
   }
   for (const [div, ids] of Object.entries(SEED.nr)) {
     const b = state.board[div] || (state.board[div] = { pos: {}, nr: [], champion: null });
