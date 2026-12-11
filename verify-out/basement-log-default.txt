@@ -1,0 +1,5 @@
+walk into pit
+lift choice: no-dialog:
+state: {"place":"","inv":false,"modal":false}
+shot: verify-out\basement.png
+errors: none
