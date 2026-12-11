@@ -1,8 +1,5 @@
-run start 2026-12-11T00:00:24.8391365+00:00
-official-big  len=180858888 -> OK exit=0
-TEMPLATE as-is -> FAIL native=193
-template 4MB prefix -> FAIL native=193
-patched p_noexport -> FAIL native=193
-patched p_noexceptions -> FAIL native=193
-patched p_noreloc -> FAIL native=193
-run end 2026-12-11T00:00:30.5001462+00:00
+run start 2026-12-11T00:05:49.4202117+00:00
+editor=C:\godot\Godot_v4.7.2-stable_win64.exe len=180858888
+import-last: 
+render exit=0 seconds=27.5
+render-out: 
