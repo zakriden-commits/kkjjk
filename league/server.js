@@ -59,6 +59,7 @@ const SEED = {
     'welter-1':  { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Тайрон Вудли
     'welter-9':  { nick: '@dudaev_7', tg: '@dudaev_7' },              // Камару Усман
     'lheavy-28': { nick: '@rountree_mma', tg: '@rountree_mma' },      // Халил Рантри-мл.
+    'lheavy-29': { nick: '@sasnytg', tg: '@sasnytg' },                // Магомед Анкалаев
     'heavy-1':   { nick: '@sasnytg', tg: '@sasnytg' },                // Стипе Миочич
     'heavy-5':   { nick: '@sasnytg', tg: '@sasnytg' },                // Фрэнсис Нганну
   },
@@ -66,7 +67,7 @@ const SEED = {
     feather: ['feather-2'],
     light: ['light-1', 'light-3', 'light-8', 'light-45'],
     welter: ['welter-1', 'welter-9'],
-    lheavy: ['lheavy-28'],
+    lheavy: ['lheavy-28', 'lheavy-29'],
     heavy: ['heavy-1', 'heavy-5'],
   },
 };
