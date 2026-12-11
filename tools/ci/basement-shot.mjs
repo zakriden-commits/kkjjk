@@ -36,9 +36,10 @@ await new Promise((r) => setTimeout(r, 5000));
 const dbg = () => page.evaluate(() => (window.__deniDebug ? window.__deniDebug() : 'no-debug')).catch((e) => 'dbg-err ' + e.message);
 say('spawn: ' + JSON.stringify(await dbg()));
 say('walk into pit');
-await page.keyboard.down('KeyW');
-await new Promise((r) => setTimeout(r, 2600));
-await page.keyboard.up('KeyW');
+// The spawn faces +z (yaw = PI), so S walks toward the pit at z = -5..-8.
+await page.keyboard.down('KeyS');
+await new Promise((r) => setTimeout(r, 2500));
+await page.keyboard.up('KeyS');
 await new Promise((r) => setTimeout(r, 1500));
 say('after walk: ' + JSON.stringify(await dbg()));
 
