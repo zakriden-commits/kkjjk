@@ -452,3 +452,12 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:.18em 0 .4em}
 .aact{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .aact form{display:flex;gap:6px;align-items:center}
 .fcard .f-photo img{display:block}
+
+/* бейдж открытия лиги */
+.open-badge{
+  display:inline-flex;align-items:center;gap:9px;margin-top:22px;
+  border:1px solid #2c3f2f;background:rgba(63,156,90,.08);color:#9fd4b0;
+  padding:8px 18px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;border-radius:2px
+}
+.ob-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
