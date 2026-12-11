@@ -1,4 +1,11 @@
 {
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_debug1.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 62.24,
+    "stdDev": 37.66,
+    "blackShare": 0.007
+  },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_lb8.png": {
     "width": 1280,
     "height": 720,
@@ -13,18 +20,25 @@
     "stdDev": 19.85,
     "blackShare": 0.017
   },
+  "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_look_down.png": {
+    "width": 1280,
+    "height": 720,
+    "meanLuma": 62.24,
+    "stdDev": 37.66,
+    "blackShare": 0.007
+  },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement_visuals0.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 39.89,
-    "stdDev": 22.22,
-    "blackShare": 0.001
+    "meanLuma": 71.33,
+    "stdDev": 39.4,
+    "blackShare": 0
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\basement.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 34.51,
-    "stdDev": 18.43,
-    "blackShare": 0.016
+    "meanLuma": 62.12,
+    "stdDev": 37.5,
+    "blackShare": 0.007
   }
 }
