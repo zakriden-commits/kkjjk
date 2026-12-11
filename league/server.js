@@ -52,20 +52,20 @@ const auth = (req, res, next) => {
 const SEED = {
   owners: {
     'feather-2': { nick: '@dudaev_7', tg: '@dudaev_7' },              // Макс Холлоуэй
-    'light-2':   { nick: '@sasnytg', tg: '@sasnytg' },                // Хабиб Нурмагомедов
-    'light-4':   { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Эдди Альварес
+    'light-1':   { nick: '@sasnytg', tg: '@sasnytg' },                // Конор Макгрегор
+    'light-3':   { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Тони Фергюсон
     'light-8':   { nick: '@USMsq', tg: '@USMsq' },                    // Джастин Гэтжи
-    'light-13':  { nick: '@liglo', tg: '@liglo' },                    // Энтони Петтис
+    'light-45':  { nick: '@liglo', tg: '@liglo' },                    // Дэн Хукер
     'welter-1':  { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Тайрон Вудли
     'welter-9':  { nick: '@dudaev_7', tg: '@dudaev_7' },              // Камару Усман
-    'lheavy-10': { nick: '@rountree_mma', tg: '@rountree_mma' },      // Волкан Оздемир
+    'lheavy-28': { nick: '@rountree_mma', tg: '@rountree_mma' },      // Халил Рантри-мл.
     'heavy-5':   { nick: '@sasnytg', tg: '@sasnytg' },                // Фрэнсис Нганну
   },
   nr: {
     feather: ['feather-2'],
-    light: ['light-2', 'light-4', 'light-8', 'light-13'],
+    light: ['light-1', 'light-3', 'light-8', 'light-45'],
     welter: ['welter-1', 'welter-9'],
-    lheavy: ['lheavy-10'],
+    lheavy: ['lheavy-28'],
     heavy: ['heavy-5'],
   },
 };
