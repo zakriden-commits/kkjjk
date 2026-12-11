@@ -1,27 +1,12 @@
-run start 2026-12-11T00:10:52.0430901+00:00
+run start 2026-12-11T00:25:16.0497677+00:00
 editor=C:\godot\Godot_v4.7.2-stable_win64.exe len=180858888
-import-last: 
-render exit=0 seconds=17.4
-render-out: 
-gpu.txt: absent
-perf.txt: absent
-steps.txt: absent
-shot.png copied from appdata
---- perf.txt
-adapter_name=Microsoft Basic Render Driver
-api=12_0
-renderer=forward_plus
-measured_fps=17.3
-frames=200
-
---- gpu.txt
-adapter=Microsoft Basic Render Driver api=12_0 driver=vulkan method=forward_plus
-
---- steps.txt
-ready | fps_hint=1
-process1 | fps_hint=1
-frame3 | fps_hint=1
-shot12 | fps_hint=2
-quit225 | fps_hint=18
-
-run end 2026-12-11T00:11:19.5894889+00:00
+tpz=1281349702
+template windows_debug_x86_64.exe 103176704
+template windows_release_x86_64.exe 109268480
+import done
+export-log: [0m | ERROR: Prepare Template: The given export path doesn't exist. |    at: add_message (./editor/export/editor_export_platform.h:270) | ERROR: Project export for preset "Windows Desktop" failed. |    at: _fs_changed (editor/editor_node.cpp:1417) | 
+EXPORT FAILED - no exe
+userdir=C:\Users\runneradmin\AppData\Roaming\Godot\app_userdata\RenderProbe exists=True
+file objectdb_snapshots 1
+file .recovery_mode_lock 0
+run end 2026-12-11T00:25:37.7094430+00:00
