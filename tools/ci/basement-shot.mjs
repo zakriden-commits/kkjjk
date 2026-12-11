@@ -35,6 +35,9 @@ await new Promise((r) => setTimeout(r, 5000));
 // 1) walk into the pit: spawn is x=4.5,z=0; the pit trigger is x 3.1..5.9, z -5..-8
 const dbg = () => page.evaluate(() => (window.__deniDebug ? window.__deniDebug() : 'no-debug')).catch((e) => 'dbg-err ' + e.message);
 say('spawn: ' + JSON.stringify(await dbg()));
+// Focus the 3D view: after clicking the lobby button the focus sits on it.
+await page.mouse.click(640, 360);
+await new Promise((r) => setTimeout(r, 400));
 say('walk into pit');
 // The spawn faces +z (yaw = PI), so S walks toward the pit at z = -5..-8.
 await page.keyboard.down('KeyS');
