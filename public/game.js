@@ -27,8 +27,12 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 // Exposure/lighting are tunable from the URL while the look is being dialled in
 // (see tools/ci/exposure-sweep.mjs); the defaults are what ships.
 const PARAMS=new URLSearchParams(location.search);
-const EXPOSURE=THREE.MathUtils.clamp(parseFloat(PARAMS.get('exp'))||1.05,0.2,20);
-const LIGHT_BOOST=THREE.MathUtils.clamp(parseFloat(PARAMS.get('lb'))||1,0.2,20);
+const EXPOSURE=THREE.MathUtils.clamp(parseFloat(PARAMS.get('exp'))||1.15,0.2,20);
+// three r155+ uses physical light units (candela/lux): the old intensities
+// rendered the basement at 97.6% black pixels. 12 is the measured value that
+// gives readable corridors without blowing out the concrete (see
+// tools/ci/exposure-sweep.mjs and verify-out/basement*.png in CI history).
+const LIGHT_BOOST=THREE.MathUtils.clamp(parseFloat(PARAMS.get('lb'))||12,0.2,40);
 const L=v=>v*LIGHT_BOOST;
 renderer.toneMappingExposure=EXPOSURE;
 $('#game').append(renderer.domElement);
