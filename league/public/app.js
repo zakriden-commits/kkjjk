@@ -648,7 +648,8 @@ async function loadAdmin() {
               ${f.photo ? `<button class="off" data-photo-del="${f.id}" title="удалить фото">фото ✕</button>` : `<button data-photo="${f.id}" title="загрузить фото">+ фото</button>`}
               ${
                 o
-                  ? `<button data-release="${f.id}" class="off">Снять</button>`
+                  ? `<button data-release="${f.id}" class="off">Снять</button>
+             <button data-fire="${f.id}" class="off">Уволить</button>`
                   : `<form data-assign="${f.id}">
                        <input name="nick" placeholder="ник" required>
                        <input name="tg" placeholder="@tg">
@@ -674,6 +675,17 @@ async function loadAdmin() {
       await adminApi('/api/admin/photo-delete', { fighterId: b.dataset.photoDel });
       await loadAdmin();
       await loadSite();
+    })
+  );
+
+  $$('[data-fire]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      if (!confirm('Уволить бойца из лиги? Он исчезнет из всех рейтингов (включая P4P).')) return;
+      await adminApi('/api/admin/fire', { fighterId: b.dataset.fire });
+      toast('Боец уволен и убран из рейтингов');
+      await loadAdmin();
+      await loadSite();
+      await loadRanks().catch(() => {});
     })
   );
 
@@ -846,6 +858,7 @@ function drawRankEditor() {
   </div>`;
 
   $('#rk-editor').innerHTML = html;
+  renderAfterFight(divId);
 
   $('#rk-save').addEventListener('click', async () => {
     const pos = {};
@@ -872,6 +885,107 @@ function drawRankEditor() {
     await loadAdmin();
     await loadRanks().catch(() => {});
   });
+}
+
+function renderAfterFight(divId) {
+  const box = $('#rk-after');
+  if (!box) return;
+  const all = SITE.divisions.find((x) => x.id === divId)?.fighters || [];
+
+  // только те, кто уже в рейтинге дивизиона (или взяты в лигу)
+  const inBoard = all.filter((f) => f.owner);
+
+  const opts = (sel) =>
+    `<option value="">— боец —</option>` +
+    inBoard
+      .map((f) => `<option value="${f.id}" ${f.id === sel ? 'selected' : ''}>${esc(f.name)}</option>`)
+      .join('');
+
+  box.innerHTML = `<div class="af-box">
+    <div class="af-head">После боя — пересчёт рейтинга</div>
+    <p class="muted small" style="margin-top:0">
+      Выбери бойцов и как закончился бой — сайт посчитает, куда их поставить. Потом жмёшь «Применить».
+      Из рейтинга боец уходит только при увольнении.
+    </p>
+    <div class="af-row">
+      <label>Победитель</label><select id="af-win">${opts('')}</select>
+      <label>Проигравший</label><select id="af-lose">${opts('')}</select>
+    </div>
+    <div class="af-row">
+      <label>Способ</label>
+      <select id="af-method">
+        <option value="KO">KO / TKO</option>
+        <option value="Sbm">Сабмишен</option>
+        <option value="Dec" selected>Решение</option>
+      </select>
+      <label>Как прошёл бой</label>
+      <select id="af-how">
+        <option value="normal" selected>Обычный</option>
+        <option value="dominant">Уверенно забрал</option>
+        <option value="boring">Скучное решение</option>
+      </select>
+    </div>
+    <div class="af-actions">
+      <button class="btn tiny" id="af-calc">Посчитать</button>
+      <button class="btn gold" id="af-apply" style="display:none">Применить</button>
+    </div>
+    <div class="af-out" id="af-out"></div>
+  </div>`;
+
+  let pending = null;
+
+  $('#af-calc').addEventListener('click', async () => {
+    const winnerId = $('#af-win').value;
+    const loserId = $('#af-lose').value;
+    if (!winnerId || !loserId) return toast('Выбери победителя и проигравшего');
+    if (winnerId === loserId) return toast('Это один и тот же боец');
+    try {
+      const sug = await adminApi('/api/admin/ranks/suggest', {
+        winnerId,
+        loserId,
+        method: $('#af-method').value,
+        how: $('#af-how').value,
+      });
+      pending = { ...sug, winnerId, loserId };
+      const where = (s) =>
+        !s ? 'без изменений' : s.where === 'champ' ? 'ЧЕМПИОН' : s.where === 'nr' ? `N/R №${(s.index ?? 0) + 1}` : `№ ${s.index}`;
+      $('#af-out').innerHTML = `<div class="af-sug">
+        <div><b>${esc(byIdFront(winnerId))}</b> → ${where(sug.newW)}</div>
+        <div><b>${esc(byIdFront(loserId))}</b> → ${where(sug.newL)}</div>
+        <div class="af-expl">${esc(sug.explain || '')}</div>
+      </div>`;
+      $('#af-apply').style.display = '';
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+
+  $('#af-apply').addEventListener('click', async () => {
+    if (!pending) return;
+    try {
+      await adminApi('/api/admin/ranks/apply', {
+        div: divId,
+        winnerId: pending.winnerId,
+        loserId: pending.loserId,
+        newW: pending.newW,
+        newL: pending.newL,
+      });
+      toast('Рейтинг пересчитан');
+      $('#af-apply').style.display = 'none';
+      await loadAdmin();
+      await loadRanks().catch(() => {});
+    } catch (e) {
+      toast(e.message);
+    }
+  });
+}
+
+function byIdFront(id) {
+  for (const d of SITE.divisions) {
+    const f = d.fighters.find((x) => x.id === id);
+    if (f) return f.name;
+  }
+  return id;
 }
 
 function drawP4pEditor() {

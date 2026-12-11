@@ -21,6 +21,7 @@ const blank = () => ({
   // доска рейтингов, которую владелец заполняет вручную
   board: {}, // div -> { pos: { 1..15: fighterId }, nr: [fighterId...] }
   p4p: { pos: {}, nr: [] }, // сводный рейтинг вне весов
+  fightResults: [], // история боёв для автоматической подсказки рейтинга
   ranksDirty: false,
   log: [], // {ts, text}
 });
@@ -175,6 +176,71 @@ app.post('/api/admin/ranks/p4p', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+// подсказка по рейтингу после боя
+app.post('/api/admin/ranks/suggest', auth, (req, res) => {
+  const { winnerId, loserId, method, how } = req.body || {};
+  const sug = suggestRanks({ winnerId, loserId, method, how });
+  if (sug.error) return res.status(400).json({ error: sug.error });
+  res.json(sug);
+});
+
+// применить подсказку: переставить победителя и проигравшего
+app.post('/api/admin/ranks/apply', auth, (req, res) => {
+  const { div, winnerId, loserId, newW, newL } = req.body || {};
+  const board = state.board[div] || (state.board[div] = { pos: {}, nr: [], champion: null });
+
+  const detach = (id) => {
+    if (!id) return;
+    for (let i = 1; i <= 15; i++) if (board.pos[i] === id) delete board.pos[i];
+    board.nr = (board.nr || []).filter((x) => x !== id);
+    if (board.champion === id) board.champion = null;
+  };
+  const place = (id, spot) => {
+    if (!id || !spot) return;
+    if (spot.where === 'champ') board.champion = id;
+    else if (spot.where === 'pos') board.pos[spot.index] = id;
+    else if (spot.where === 'nr') {
+      const arr = board.nr || [];
+      while (arr.length < (spot.index ?? arr.length)) arr.push(null);
+      arr[spot.index ?? arr.length] = id;
+      board.nr = arr.filter((x) => x !== undefined);
+    }
+  };
+
+  // сначала освобождаем места, чтобы не было дублей
+  detach(winnerId);
+  detach(loserId);
+  place(winnerId, newW);
+  place(loserId, newL);
+
+  dedupeChampion(board);
+  state.ranksUpdated = Date.now();
+  note(`рейтинг обновлён после боя: ${byId(winnerId)?.name} vs ${byId(loserId)?.name}`);
+  save();
+  res.json({ ok: true, board });
+});
+
+// уволить бойца (ушёл из лиги) — только это убирает его из рейтингов
+app.post('/api/admin/fire', auth, (req, res) => {
+  const { fighterId } = req.body || {};
+  const f = byId(fighterId);
+  if (!f) return res.status(400).json({ error: 'бойца нет' });
+  delete state.owners[fighterId];
+  const board = state.board[f.div];
+  if (board) {
+    for (let i = 1; i <= 15; i++) if (board.pos?.[i] === fighterId) delete board.pos[i];
+    board.nr = (board.nr || []).filter((x) => x !== fighterId);
+    if (board.champion === fighterId) board.champion = null;
+  }
+  state.p4p.pos = Object.fromEntries(
+    Object.entries(state.p4p.pos || {}).filter(([, id]) => id !== fighterId)
+  );
+  state.p4p.nr = (state.p4p.nr || []).filter((x) => x !== fighterId);
+  note(`уволен из лиги: ${f.name}`);
+  save();
+  res.json({ ok: true });
+});
+
 // доска рейтингов: сохранить расстановку по дивизиону
 app.post('/api/admin/ranks/board', auth, (req, res) => {
   const { div, pos, nr, champion } = req.body || {};
@@ -185,6 +251,7 @@ app.post('/api/admin/ranks/board', auth, (req, res) => {
     if (id && byId(id)) clean.pos[i] = id;
   }
   for (const id of nr || []) if (id && byId(id)) clean.nr.push(id);
+  dedupeChampion(clean);
   state.board[div] = clean;
   state.ranksUpdated = Date.now();
   note(`рейтинги обновлены: ${div}`);
@@ -234,11 +301,105 @@ app.post('/api/admin/reset', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+
+/* ---------- работа с позициями в рейтинге ---------- */
+function locateInDiv(div, id) {
+  const b = state.board[div] || { pos: {}, nr: [] };
+  for (let i = 1; i <= 15; i++) if (b.pos?.[i] === id) return { where: 'pos', index: i };
+  const ni = (b.nr || []).indexOf(id);
+  if (ni >= 0) return { where: 'nr', index: ni };
+  if (b.champion === id) return { where: 'champ', index: 0 };
+  return null;
+}
+
+// сдвиг места победителя/проигравшего; null = без изменений
+function shiftPos(where, index, delta) {
+  if (where !== 'pos') return null;
+  const v = index - delta; // delta>0 подъём (меньше номер — выше)
+  return Math.max(1, Math.min(15, v));
+}
+
+// подсказка: куда поставить бойцов после боя
+function suggestRanks({ winnerId, loserId, method, how }) {
+  const w = byId(winnerId);
+  const l = byId(loserId);
+  if (!w || !l) return { error: 'бойца нет в ростере' };
+  if (w.div !== l.div) return { error: 'бойцы из разных дивизионов — рейтинги не пересекаются' };
+  const div = w.div;
+  const wPos = locateInDiv(div, winnerId);
+  const lPos = locateInDiv(div, loserId);
+
+  const fin = method === 'KO' || method === 'TKO' || method === 'Sbm';
+  const boring = how === 'boring';
+  const dominant = how === 'dominant';
+
+  let newW = null;
+  let newL = null;
+  let explain = '';
+
+  if (!lPos) {
+    // соперника нет в рейтинге -> победа мало что даёт
+    if (!wPos) {
+      newW = { where: 'nr', index: 0 };
+      explain = 'Никого нет в рейтинге: победитель встаёт первым в N/R.';
+    } else {
+      newW = { where: wPos.where, index: wPos.index };
+      explain = 'Соперник вне рейтинга: победитель не двигается.';
+    }
+  } else if (lPos.where === 'nr' && (!wPos || wPos.where === 'nr')) {
+    newW = { where: 'nr', index: 0 };
+    newL = { where: 'nr', index: 3 };
+    explain = 'Два N/R: победитель становится N/R №1, проигравший уходит в конец N/R.';
+  } else if (lPos.where === 'pos' && wPos && wPos.where === 'pos') {
+    const gap = wPos.index - lPos.index;
+    let target = lPos.index;
+    if (fin && !boring) target = lPos.index - 1;
+    if (!fin && boring) target = Math.min(15, wPos.index - 1);
+    target = Math.max(1, Math.min(15, target));
+    if (boring && target < wPos.index) target = wPos.index;
+    newW = { where: 'pos', index: target };
+    let lTarget = lPos.index + 1;
+    if (gap >= 4) lTarget += 1;
+    if (fin) lTarget += 1;
+    newL = { where: 'pos', index: Math.min(15, Math.max(lPos.index + 1, lTarget)) };
+    explain = `Зеркало${fin ? ' + финиш' : ''}${boring ? ' + скучное решение' : ''}: победитель на ${target}, проигравший на ${newL.index}.`;
+  } else if (lPos.where === 'pos' && (!wPos || wPos.where === 'nr')) {
+    const target = fin && !boring ? Math.min(15, lPos.index - 1) : lPos.index;
+    newW = { where: 'pos', index: target };
+    newL = { where: 'pos', index: Math.min(15, lPos.index + 2) };
+    explain = `N/R бьёт топ: победитель влетает на ${target}, проигравший падает на ${newL.index}.`;
+  } else if (lPos.where === 'nr' && wPos && wPos.where === 'pos') {
+    if (fin) {
+      newW = { where: wPos.where, index: wPos.index };
+      newL = { where: 'nr', index: 3 };
+      explain = 'Топ бьёт N/R: победитель почти не двигается, N/R уходит в конец.';
+    } else {
+      newW = { where: wPos.where, index: Math.min(15, wPos.index + 2) };
+      newL = { where: 'nr', index: 3 };
+      explain = `Топ проиграл N/R: падение на ${newW.index}, новичок уходит в конец N/R.`;
+    }
+  } else if (!wPos && lPos.where === 'champ') {
+    newW = { where: 'champ', index: 0 };
+    newL = { where: 'pos', index: 1 };
+    explain = 'Смена чемпиона: пояс победителю, экс-чемпион — №1.';
+  }
+
+  return { div, newW, newL, explain };
+}
+
 /* ---------- рейтинги ---------- */
 // Доска рейтингов: 15 пронумерованных мест + N/R. Заполняется вручную из админки.
 // Пока владелец не поставил бойца — место пустое.
 const rankRec = (id) => state.ranks[id] || { w: 0, l: 0, d: 0 };
 const boardOf = (div) => state.board[div] || { pos: {}, nr: [] };
+
+// чемпион не дублируется в топ-15 и N/R
+function dedupeChampion(board) {
+  if (!board?.champion) return board;
+  for (let i = 1; i <= 15; i++) if (board.pos?.[i] === board.champion) delete board.pos[i];
+  board.nr = (board.nr || []).filter((x) => x !== board.champion);
+  return board;
+}
 
 function divisionRanks(div) {
   const b = boardOf(div);

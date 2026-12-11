@@ -553,3 +553,18 @@ h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:.18em 0 .4em}
 .rk-switch button.on,.rk-mode button.on{background:rgba(200,162,74,.1);border-color:var(--gold);color:var(--gold2)}
 .rk-mode{display:flex;gap:6px;margin:14px 0 0}
 .rr-div{display:block;font-style:normal;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim2);margin-top:1px}
+
+/* админ: пересчёт после боя */
+.af-box{border:1px solid var(--line2);border-left:2px solid var(--gold);background:var(--panel);padding:18px;margin-top:26px}
+.af-head{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.af-row{display:grid;grid-template-columns:110px 1fr 110px 1fr;gap:10px;align-items:center;margin:10px 0}
+.af-row label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.af-row select{background:#0b0c0e;border:1px solid var(--line2);color:var(--ink);padding:8px 10px;font:inherit;font-size:12.5px;border-radius:2px;outline:none;min-width:0}
+.af-row select:focus{border-color:var(--gold)}
+.af-actions{display:flex;gap:10px;margin:16px 0 0;flex-wrap:wrap}
+.af-out{margin-top:14px}
+.af-sug{border-top:1px solid var(--line);padding-top:12px;font-size:13.5px;color:var(--ink2)}
+.af-sug div{margin:4px 0}
+.af-sug b{color:var(--ink)}
+.af-expl{margin-top:8px;font-size:12px;color:var(--dim);font-style:italic}
+@media(max-width:700px){.af-row{grid-template-columns:1fr}}
