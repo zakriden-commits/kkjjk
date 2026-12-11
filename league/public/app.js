@@ -146,6 +146,7 @@ function go(view, anchor) {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, 60);
   if (view === 'rules') startTweetDemo();
+  if (view === 'ranks') loadRanks().catch(() => {});
 }
 
 function enterSite(view = 'home', anchor) {
@@ -329,6 +330,90 @@ $$('.modal').forEach((m) =>
     if (e.target === m) m.hidden = true;
   })
 );
+
+/* ====================== РЕЙТИНГИ ====================== */
+let RANKS = null;
+
+async function loadRanks() {
+  RANKS = await api('/api/ranks');
+  const upd = $('#ranks-updated');
+  if (upd)
+    upd.textContent = RANKS.updated
+      ? 'обновлено ' + new Date(RANKS.updated).toLocaleString('ru-RU')
+      : 'обновление после первого карда';
+
+  const wrap = $('#ranks');
+  if (!wrap) return;
+
+  const withFighters = RANKS.divisions.filter((d) => d.total > 0);
+
+  if (!withFighters.length) {
+    wrap.innerHTML = `<div class="ranks-empty">
+      <div class="re-line"></div>
+      <h2>Рейтинги пусты</h2>
+      <p>В лиге пока нет бойцов. Как только участники подпишут первых бойцов — они появятся здесь:
+      чемпион дивизиона, топ-15 и N/R.</p>
+      <a class="btn gold" data-go="roster">Смотреть свободных бойцов</a>
+    </div>`;
+    return;
+  }
+
+  wrap.innerHTML = RANKS.divisions
+    .map((d) => {
+      if (!d.total)
+        return `<section class="rank-div empty-div">
+          <div class="rd-head"><h2>${esc(d.name)}</h2><span class="rd-en">${esc(d.en)}</span>
+            <span class="rd-count">0 бойцов в лиге</span></div>
+          <p class="muted small">В этом весе пока никого нет. Дивизион откроется, когда появится первый боец.</p>
+        </section>`;
+
+      const champ = d.champion
+        ? `<div class="champ-row">
+             <span class="champ-belt">C</span>
+             <span class="champ-name">${esc(d.champion.name)}</span>
+             <span class="champ-owner">${esc(d.champion.owner.nick)}</span>
+           </div>`
+        : `<div class="champ-row vacant"><span class="champ-belt">C</span><span class="champ-name">пояс вакантен</span></div>`;
+
+      const rows = d.ranked.length
+        ? d.ranked
+            .map(
+              (r) => `<div class="rank-row">
+          <span class="rr-pos">${r.pos}</span>
+          <span class="rr-name">${esc(r.name)}</span>
+          <span class="rr-owner">${esc(r.owner.nick)}</span>
+          <span class="rr-rec">${r.rec.w}-${r.rec.l}${r.rec.d ? '-' + r.rec.d : ''}</span>
+        </div>`
+            )
+            .join('')
+        : `<p class="muted small" style="padding:12px 0">Пока только чемпион — претендентов нет.</p>`;
+
+      const nr = d.nr.length
+        ? `<div class="nr-block"><div class="nr-head">N/R</div>${d.nr
+            .map(
+              (r) => `<div class="rank-row nr-row">
+            <span class="rr-pos">N/R</span>
+            <span class="rr-name">${esc(r.name)}</span>
+            <span class="rr-owner">${esc(r.owner.nick)}</span>
+            <span class="rr-rec">${r.rec.w}-${r.rec.l}${r.rec.d ? '-' + r.rec.d : ''}</span>
+          </div>`
+            )
+            .join('')}</div>`
+        : '';
+
+      return `<section class="rank-div">
+        <div class="rd-head"><h2>${esc(d.name)}</h2><span class="rd-en">${esc(d.en)}</span>
+          <span class="rd-count">${d.total} в лиге</span></div>
+        ${champ}
+        <div class="rank-table">
+          <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-owner">Владелец</span><span class="rr-rec">W-L</span></div>
+          ${rows}
+        </div>
+        ${nr}
+      </section>`;
+    })
+    .join('');
+}
 
 /* ====================== ПРАВИЛА: навигация и демо ====================== */
 const RULES = [
@@ -568,6 +653,7 @@ async function loadAdmin() {
       toast('Боец освобождён');
       await loadAdmin();
       await loadSite();
+      await loadRanks().catch(() => {});
     })
   );
   $$('[data-assign]').forEach((f) =>
@@ -583,6 +669,7 @@ async function loadAdmin() {
         toast('Боец отмечен как занятый');
         await loadAdmin();
         await loadSite();
+        await loadRanks().catch(() => {});
       } catch (err) {
         toast(err.message);
       }
@@ -617,6 +704,7 @@ async function loadAdmin() {
       toast('Боец закреплён');
       await loadAdmin();
       await loadSite();
+      await loadRanks().catch(() => {});
     })
   );
   $$('[data-drop]').forEach((b) =>

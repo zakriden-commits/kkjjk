@@ -41,6 +41,7 @@
 <header class="site-head">
   <div class="head-left">
     <a class="head-link" data-go="roster">Ростер</a>
+    <a class="head-link" data-go="ranks">Рейтинги</a>
     <a class="head-link" data-go="rules">Правила</a>
     <a class="head-link" data-go="apply">Заявка помощником</a>
   </div>
@@ -133,6 +134,23 @@
     </div>
   </div>
   <div id="roster" class="roster"></div>
+</main>
+
+<!-- ══════════════ РЕЙТИНГИ ══════════════ -->
+<main id="view-ranks" class="view" hidden>
+  <div class="page-head">
+    <div class="ph-eyebrow">Официальные рейтинги SASFC</div>
+    <h1>Рейтинги лиги</h1>
+    <p class="ph-lead">
+      В рейтингах только те бойцы, кто уже подписан в лигу. Пока бойцов не берут — рейтинги пустые.
+      Топ-15 и N/R по каждому весу, обновляются после каждого карда.
+    </p>
+    <div class="legend">
+      <span><i class="dot free"></i>чемпион дивизиона</span>
+      <span class="legend-link" id="ranks-updated"></span>
+    </div>
+  </div>
+  <div id="ranks" class="ranks"></div>
 </main>
 
 <!-- ══════════════ ПРАВИЛА ══════════════ -->

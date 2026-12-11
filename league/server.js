@@ -17,6 +17,8 @@ const blank = () => ({
   owners: {}, // fighterId -> { nick, tg, since }
   requests: [], // {id, fighterId, nick, tg, ts}
   applications: [], // {id, nick, tg, answers, ts}
+  ranks: {}, // fighterId -> { w, l, d }
+  ranksDirty: false,
   log: [], // {ts, text}
 });
 let state = blank();
@@ -110,6 +112,7 @@ app.get('/api/admin/state', auth, (req, res) => {
     requests: state.requests.slice(0, 80),
     applications: state.applications.slice(0, 50),
     log: state.log.slice(0, 80),
+    ranks: state.ranks,
     divisions: DIVISIONS.map((d) => ({
       ...d,
       fighters: FIGHTERS.filter((f) => f.div === d.id).map((f) => ({
@@ -151,6 +154,32 @@ app.post('/api/admin/release', auth, (req, res) => {
   res.json({ ok: true, owners: state.owners });
 });
 
+// рейтинги в админке: кто в лиге и их рекорды
+app.get('/api/admin/ranks', auth, (req, res) => {
+  res.json({
+    divisions: DIVISIONS.map((d) => ({
+      id: d.id, name: d.name,
+      members: FIGHTERS.filter((f) => f.div === d.id && state.owners[f.id]).map((f) => ({
+        id: f.id, name: f.name, owner: state.owners[f.id], rec: rankRec(f.id),
+      })),
+    })),
+    updated: state.ranksUpdated || null,
+  });
+});
+
+app.post('/api/admin/ranks/set', auth, (req, res) => {
+  const { fighterId, w, l, d } = req.body || {};
+  if (!byId(fighterId)) return res.status(400).json({ error: 'бойца нет' });
+  state.ranks[fighterId] = {
+    w: Math.max(0, parseInt(w, 10) || 0),
+    l: Math.max(0, parseInt(l, 10) || 0),
+    d: Math.max(0, parseInt(d, 10) || 0),
+  };
+  state.ranksUpdated = Date.now();
+  save();
+  res.json({ ok: true });
+});
+
 app.post('/api/admin/request/done', auth, (req, res) => {
   state.requests = state.requests.filter((r) => r.id !== req.body?.id);
   save();
@@ -165,6 +194,41 @@ app.post('/api/admin/reset', auth, (req, res) => {
   note('ростер сброшен');
   save();
   res.json({ ok: true });
+});
+
+/* ---------- рейтинги ---------- */
+// рейтинг строится ТОЛЬКО из бойцов, взятых в лигу. Пусто — значит пусто.
+const rankRec = (id) => state.ranks[id] || { w: 0, l: 0, d: 0 };
+
+function divisionRanks(div) {
+  const members = FIGHTERS.filter((f) => f.div === div && state.owners[f.id]);
+  const score = (f) => {
+    const r = rankRec(f.id);
+    const base = r.w * 3 - r.l * 2 + r.d;
+    return base * 100 + (60 - FIGHTERS.filter((x) => x.div === div).findIndex((x) => x.id === f.id));
+  };
+  const sorted = members.slice().sort((a, b) => score(b) - score(a));
+  const champ = sorted[0] || null;
+  const rest = sorted.slice(1);
+  return {
+    champion: champ ? { id: champ.id, name: champ.name, owner: state.owners[champ.id] } : null,
+    ranked: rest.slice(0, 15).map((f, i) => ({
+      pos: i + 1, id: f.id, name: f.name,
+      owner: state.owners[f.id], rec: rankRec(f.id),
+    })),
+    nr: rest.slice(15, 19).map((f) => ({
+      id: f.id, name: f.name,
+      owner: state.owners[f.id], rec: rankRec(f.id),
+    })),
+    total: members.length,
+  };
+}
+
+app.get('/api/ranks', (req, res) => {
+  res.json({
+    updated: state.ranksUpdated || null,
+    divisions: DIVISIONS.map((d) => ({ ...d, ...divisionRanks(d.id) })),
+  });
 });
 
 /* ---------- фото бойцов ---------- */
