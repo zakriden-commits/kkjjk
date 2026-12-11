@@ -9,8 +9,8 @@
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_off_walk.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 2.27,
-    "stdDev": 8.52,
+    "meanLuma": 2.44,
+    "stdDev": 8.54,
     "blackShare": 0.976
   },
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_spawn.png": {
@@ -23,8 +23,8 @@
   "D:\\a\\kkjjk\\kkjjk\\verify-out\\ab_visuals_on_walk.png": {
     "width": 1280,
     "height": 720,
-    "meanLuma": 1.77,
-    "stdDev": 5.7,
+    "meanLuma": 1.97,
+    "stdDev": 5.74,
     "blackShare": 0.986
   }
 }

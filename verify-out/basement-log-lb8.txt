@@ -1,18 +1,7 @@
 spawn: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":0,"walls":0,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":false,"wallInstanced":-1}
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
-
-Error [TypeError]: spots is not iterable
-    at evaluate (evaluate at file:///D:/a/kkjjk/kkjjk/tools/ci/basement-shot.mjs:41:28, <anonymous>:0:44)
-    at #evaluate (file:///D:/a/kkjjk/kkjjk/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:416:19)
-    at async ExecutionContext.evaluate (file:///D:/a/kkjjk/kkjjk/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:302:16)
-    at async IsolatedWorld.evaluate (file:///D:/a/kkjjk/kkjjk/node_modules/puppeteer-core/lib/puppeteer/cdp/IsolatedWorld.js:103:16)
-    at async CdpFrame.evaluate (file:///D:/a/kkjjk/kkjjk/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:364:20)
-    at async CdpPage.evaluate (file:///D:/a/kkjjk/kkjjk/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:809:16)
-    at async file:///D:/a/kkjjk/kkjjk/tools/ci/basement-shot.mjs:41:17
-    at window.__deniEnterBasement (http://127.0.0.1:3200/game.js?v=local:672:1)
-    at handle (http://127.0.0.1:3200/game.js?v=local:495:130)
-    at placeSpots (http://127.0.0.1:3200/maze.js:108:19)
-
-Node.js v22.23.5
+entered basement: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":true,"modal":false,"place":"","basementVisible":false,"wallInstanced":2}
+state: {"place":"","inv":false,"modal":false}
+after lift: {"room":"main","playing":true,"x":4.5,"z":0,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":true,"modal":false,"place":"","basementVisible":false,"wallInstanced":2}
+final: {"room":"basement","playing":true,"x":0.7,"z":23,"yaw":3.14,"mazeCells":169,"walls":171,"n":13,"selfSlot":0,"liftScreen":false,"modal":false,"place":"","basementVisible":true,"wallInstanced":2}
+shot: verify-out\basement_lb8.png
+errors: none
