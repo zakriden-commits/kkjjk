@@ -46,6 +46,53 @@ const auth = (req, res, next) => {
   next();
 };
 
+/* ---------- стартовый состав лиги ---------- */
+// Занятые бойцы на момент открытия. Кладутся в N/R своего веса с рекордом 0-0.
+// Дальше владелец двигает их по рейтингам вручную.
+const SEED = {
+  owners: {
+    'feather-2': { nick: 'dudaev_7', tg: '@dudaev_7', since: 0 },      // Макс Холлоуэй · полулёгкий
+    'light-2':   { nick: 'sasnytg', tg: '@sasnytg', since: 0 },        // Хабиб Нурмагомедов
+    'light-4':   { nick: 'PabloEscobar10', tg: '@PabloEscobar10', since: 0 }, // Эдди Альварес
+    'light-8':   { nick: 'USMsq', tg: '@USMsq', since: 0 },            // Джастин Гэтжи
+    'light-13':  { nick: 'liglo', tg: '@liglo', since: 0 },            // Энтони Петтис
+    'welter-1':  { nick: 'PabloEscobar10', tg: '@PabloEscobar10', since: 0 }, // Тайрон Вудли
+    'welter-9':  { nick: 'dudaev_7', tg: '@dudaev_7', since: 0 },      // Камару Усман
+    'lheavy-10': { nick: 'rountree_mma', tg: '@rountree_mma', since: 0 }, // Волкан Оздемир
+    'heavy-5':   { nick: 'sasnytg', tg: '@sasnytg', since: 0 },        // Фрэнсис Нганну
+  },
+  nr: {
+    feather: ['feather-2'],
+    light: ['light-2', 'light-4', 'light-8', 'light-13'],
+    welter: ['welter-1', 'welter-9'],
+    lheavy: ['lheavy-10'],
+    heavy: ['heavy-5'],
+  },
+};
+
+function applySeed() {
+  for (const [id, owner] of Object.entries(SEED.owners)) {
+    if (!byId(id)) continue;
+    if (!state.owners[id]) state.owners[id] = { ...owner, since: Date.now() };
+    if (!state.ranks[id]) state.ranks[id] = { w: 0, l: 0, d: 0 };
+  }
+  for (const [div, ids] of Object.entries(SEED.nr)) {
+    const b = state.board[div] || (state.board[div] = { pos: {}, nr: [], champion: null });
+    b.nr = b.nr || [];
+    for (const id of ids) {
+      if (!byId(id)) continue;
+      const inPos = Object.values(b.pos || {}).includes(id);
+      if (inPos || b.champion === id || b.nr.includes(id)) continue;
+      const free = b.nr.findIndex((x) => !x);
+      if (free >= 0) b.nr[free] = id;
+      else if (b.nr.length < 4) b.nr.push(id);
+    }
+  }
+  state.ranksUpdated = Date.now();
+}
+
+applySeed();
+
 /* ---------- публичное API ---------- */
 // photoSet/photoName объявляем до использования в обработчиках
 function photoName(id) { return `${id}.jpg`; }
