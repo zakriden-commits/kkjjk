@@ -1,6 +1,7 @@
 import { makeTool, makeWeapon, makeRPG, makeCamera } from './tools.js';
 import * as THREE from 'three';
 import { CELL, gridFor, layout, entryFor, doorFor, isSafe, limitFor } from './layout.js';
+import { grittyMaterial, markShadowCasters } from './visuals.js';
 
 const WALL=0x574a3f,FLOOR=0x36302a,CEIL=0x2b2521,CORRIDOR=0x41372f;
 export const WEAPON_COLORS={akA:0x9c2b1c,akB:0x1f4f9c};
@@ -9,7 +10,11 @@ export const PICKUPS=['hammer','crowbar','akA','akB','rpg','cameraA','cameraB'];
 export function createMaze(n=gridFor(false),seed=0){
  const group=new THREE.Group(),walls=[],items={},half=(n-1)/2,entry=entryFor(n),size=n*CELL+2;
  const cache=new Map();
- function material(color,metalness=0){const key=`${color}:${metalness}`;if(!cache.has(key))cache.set(key,new THREE.MeshStandardMaterial({color,roughness:.95,metalness}));return cache.get(key)}
+ function material(color,metalness=0){const key=`${color}:${metalness}`;if(!cache.has(key)){
+  let m;
+  try{ m=grittyMaterial(color,{metalness,repeat:2}) }catch{ m=null }
+  if(!m) m=new THREE.MeshStandardMaterial({color,roughness:.95,metalness});
+  cache.set(key,m)}return cache.get(key)}
  function box(w,h,d,x,y,z,color,parent=group,metalness=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,metalness));mesh.position.set(x,y,z);parent.add(mesh);return mesh}
  const wallDefs=[];
  function wall(x,z,w,d){wallDefs.push({x,z,w,d});walls.push({x,z,w,d})}
@@ -21,7 +26,7 @@ export function createMaze(n=gridFor(false),seed=0){
   if(!cells[i].open[3])wall(cx-2,cz,.18,CELL);
   if(z===n-1)wall(cx,cz+2,CELL,.18);if(x===n-1)wall(cx+2,cz,.18,CELL);
   if((x+z)%2===0){box(1.1,.04,.22,cx,3.48,cz,0x5e170d);box(1.0,.02,.12,cx,3.455,cz,0xb8301a)}
-  if(lampCount<4&&x%5===0&&z%5===0){const lamp=new THREE.PointLight(0xff5a26,6,15,1.5);lamp.position.set(cx,3.15,cz);group.add(lamp);lampCount++}
+  if(lampCount<4&&x%5===0&&z%5===0){const lamp=new THREE.PointLight(0xff5a26,6,15,1.5);lamp.position.set(cx,3.15,cz);group.add(lamp);lamp.userData.flicker=true;lampCount++}
  }
  // One instanced mesh per material keeps a 17x17 maze cheap enough for a phone.
  if(wallDefs.length){
@@ -96,6 +101,7 @@ export function createMaze(n=gridFor(false),seed=0){
    :makeWeapon(WEAPON_COLORS[name]||0x9c2b1c);
   model.name='tool';model.position.y=.15;g.add(model);g.visible=false;return g}
  for(const name of PICKUPS)items[name]=pickup(name);
+ markShadowCasters(group);
  return {group,walls,items,cameras,n,entry,door,cells}
 }
 

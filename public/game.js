@@ -6,6 +6,7 @@ import { createLift } from './lift.js';
 import { createMaze, placeSpots, updateMaze, canWalk, isSafe, limitFor } from './maze.js';
 import { createCharacter, animateCharacter, preloadCharacters } from './characters.js';
 import * as THREE from 'three';
+import { setupShadows, makeFlicker, createGrade } from './visuals.js';
 
 const WEAPONS=['akA','akB'],WEAPON_LABEL={akA:'Красный АК-47',akB:'Синий АК-47'},MAG=30;
 const $=selector=>document.querySelector(selector);
@@ -66,6 +67,10 @@ const torch=new THREE.SpotLight(0xffd3ae,0,26,Math.PI/4.2,.55,1.1);
 torch.position.set(0,0,0);torch.target.position.set(0,-.08,-1);
 camera.add(torch);camera.add(torch.target);
 const torchFill=new THREE.PointLight(0xff9a6a,0,7);camera.add(torchFill);
+// Soft shadows from the torch plus a cheap screen grade (vignette + grain).
+try{setupShadows(renderer,camera,torch)}catch(error){console.warn('shadows off',error)}
+const grade=createGrade(renderer);
+const flickerLamps=[];
 
 // ---------------------------------------------------------------- state
 let socket=null,playing=false,selfId=0,selfSlot=0,ownWeapon='akA';
@@ -481,7 +486,7 @@ function handle(message){
    clearInterval(window.choiceCountdown);
    sessionId=message.instance;n=message.n;mazeSeed=message.seed||0;coopMode=!!message.together;selfSlot=message.slot;ownWeapon=message.own;spots=message.spots;ammo=message.ammo;reloadUntil=0;
    if(maze){basement.remove(maze.group);maze=null}
-   maze=createMaze(n,mazeSeed);basement.add(maze.group);cctvIndex=0;cctvOpen=false;cctvScreen.hidden=true;placeSpots(maze,spots);updatePuzzle(message.puzzle);
+   maze=createMaze(n,mazeSeed);bindFlicker(maze.group);basement.add(maze.group);cctvIndex=0;cctvOpen=false;cctvScreen.hidden=true;placeSpots(maze,spots);updatePuzzle(message.puzzle);
    setEquipped(null,false);monsterUpdated=0;monsterSleeping=false;monster.group.visible=false;
    lift(message.together);
    break}
@@ -562,10 +567,18 @@ $('#reconnect').onclick=()=>location.reload();
 
 // ---------------------------------------------------------------- main loop
 let last=performance.now(),lastSend=0;
+let flickerUpdate=null;
+function bindFlicker(target){
+ flickerLamps.length=0;
+ target.traverse(o=>{if(o.isPointLight&&o.userData.flicker)flickerLamps.push(o)});
+ if(flickerLamps.length)flickerUpdate=makeFlicker(flickerLamps);
+}
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min((now-last)/1000,.05);last=now;
  if(playing){updateGame(now,dt)}else{updateLobby(now,dt)}
+ if(flickerUpdate)flickerUpdate(now/1000);
+ try{grade.update(dt)}catch{}
  if(inTransition&&lastLiftStart)lift3d.update((now-lastLiftStart)/1000,dt);
  if(inTransition&&lastLiftStart)renderer.render(lift3d.scene,lift3d.camera);
  else if(cctvOpen&&activeCctv()){

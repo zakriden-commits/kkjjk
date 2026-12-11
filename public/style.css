@@ -167,3 +167,15 @@ select{margin-bottom:14px;background-image:linear-gradient(45deg,transparent 50%
 .cctv-scan{position:absolute;left:0;right:0;height:26%;background:linear-gradient(180deg,transparent,rgba(120,255,220,.05),transparent);animation:cctvScan 6s linear infinite;pointer-events:none}
 @keyframes cctvScan{from{top:-26%}to{top:100%}}
 #slot-camera{font-size:8px}
+
+/* ---- screen grade: vignette + animated grain (added by visuals.js) ---- */
+#game{position:relative}
+.screen-grade{position:absolute;inset:0;pointer-events:none;z-index:3;
+ background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(0,0,0,.55) 100%);
+ mix-blend-mode:multiply}
+.screen-grain{position:absolute;inset:0;opacity:.055;pointer-events:none;
+ background-image:radial-gradient(rgba(255,255,255,.9) .5px,transparent .6px),
+                  radial-gradient(rgba(0,0,0,.9) .5px,transparent .6px);
+ background-size:128px 128px,96px 96px;
+ background-position:0 0,48px 48px}
+@media (prefers-reduced-motion:reduce){.screen-grain{opacity:.03}}

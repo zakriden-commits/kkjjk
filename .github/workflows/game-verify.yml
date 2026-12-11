@@ -3,7 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: ["arena/**"]
-    paths: [".github/workflows/game-verify.yml", "ci-probe/**", "game/**"]
+    paths:
+      - ".github/workflows/game-verify.yml"
+      - "ci-probe/**"
+      - "game/**"
+      - "public/**"
+      - "server.js"
+      - "tools/ci/**"
 permissions:
   contents: write
 jobs:
@@ -12,66 +18,26 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Export with official templates and run the exported game
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install deps
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 8
         run: |
-          $ErrorActionPreference = "Continue"
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund puppeteer
+      - name: Browser e2e (real Chrome, WebGL)
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
           New-Item -ItemType Directory -Force -Path verify-out | Out-Null
-          $script:log = Join-Path $PWD "verify-out\report.txt"
-          function W($m) { try { "$m" | Out-File -Append -Encoding utf8 $script:log } catch {} }
-          function Stage($name) { W ("=== " + $name + " @ " + (Get-Date -Format HH:mm:ss)) }
-          "run start $(Get-Date -Format o)" | Out-File -Encoding utf8 $script:log
-          try {
-            Stage "download editor"
-            curl.exe -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip
-            Expand-Archive godot.zip -DestinationPath C:\godot -Force
-            $editor = (Get-ChildItem C:\godot\Godot_v4.7.2-stable_win64.exe).FullName
-            Stage "download templates"
-            curl.exe -sSL -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
-            Expand-Archive templates.tpz -DestinationPath tpz -Force
-            $dst = Join-Path $env:APPDATA "Godot\export_templates\4.7.2.stable"
-            New-Item -ItemType Directory -Force -Path $dst | Out-Null
-            Copy-Item tpz\templates\windows_release_x86_64.exe $dst -Force
-            Copy-Item tpz\templates\windows_debug_x86_64.exe $dst -Force
-            Stage "import"
-            & $editor --headless --path ci-probe --import 2>&1 | Out-Null
-            Stage "export"
-            New-Item -ItemType Directory -Force -Path ci-probe\build | Out-Null
-            $outExe = Join-Path $PWD "ci-probe\build\Game.exe"
-            & $editor --headless --path ci-probe --export-release "Windows Desktop" $outExe 2>&1 | Out-Null
-            if (Test-Path $outExe) { W "exported len=$((Get-Item $outExe).Length)" } else { W "EXPORT FAILED" }
-            Stage "run exported"
-            if (Test-Path $outExe) {
-              $psi = New-Object System.Diagnostics.ProcessStartInfo
-              $psi.FileName = $outExe
-              $psi.Arguments = "--rendering-driver d3d12 --resolution 960x540 --quit-after 240"
-              $psi.UseShellExecute = $false
-              $psi.WorkingDirectory = (Split-Path $outExe)
-              $t0 = Get-Date
-              $p = [System.Diagnostics.Process]::Start($psi)
-              $gone = $p.WaitForExit(180000)
-              W ("game exited=" + $gone + " sec=" + [math]::Round(((Get-Date)-$t0).TotalSeconds,1))
-              if ($gone) { W "exitcode=$($p.ExitCode)" } else { try { $p.Kill() } catch {} }
-            }
-            Stage "collect"
-            $base = Join-Path $env:APPDATA "Godot\app_userdata\RenderProbe"
-            W "userdir exists=$(Test-Path $base)"
-            if (Test-Path $base) {
-              Get-ChildItem $base | ForEach-Object { W ("file " + $_.Name + " " + $_.Length) }
-              foreach ($n in @("steps.txt","perf.txt","gpu.txt")) {
-                $f = Join-Path $base $n
-                if (Test-Path $f) { W "--- $n"; W (Get-Content $f -Raw) }
-              }
-              $shot = Join-Path $base "shot.png"
-              if (Test-Path $shot) { Copy-Item $shot "verify-out\shot_exported.png" -Force; W "shot copied" }
-            }
-          } catch {
-            W ("EXCEPTION " + $_.Exception.GetType().Name + ": " + $_.Exception.Message)
-            W ("AT " + $_.InvocationInfo.PositionMessage)
-          }
-          "run end $(Get-Date -Format o)" | Out-File -Append -Encoding utf8 $script:log
-          Get-Content $script:log
+          $server = Start-Process -FilePath "node" -ArgumentList "server.js" -PassThru -WorkingDirectory $PWD
+          Start-Sleep -Seconds 4
+          $env:BASE = "http://127.0.0.1:3000"
+          node tools/ci/browser-check.mjs verify-out 2>&1 | Tee-Object -FilePath verify-out/browser-check-log.txt
+          "browser-check exit=$LASTEXITCODE" | Out-File -Append -Encoding utf8 verify-out/browser-check-log.txt
+          try { Stop-Process -Id $server.Id -Force } catch {}
       - name: Commit results back
         if: always()
         shell: pwsh
@@ -80,7 +46,7 @@ jobs:
           git config user.name "ci-agent"
           git config user.email "ci@users.noreply.github.com"
           git add -A verify-out
-          git commit -m "ci: exported-game run report"
+          git commit -m "ci: browser e2e results"
           git pull --rebase -X ours origin $env:GITHUB_REF_NAME
           git push origin HEAD:$env:GITHUB_REF_NAME
           if ($LASTEXITCODE -ne 0) { throw "push failed" }
