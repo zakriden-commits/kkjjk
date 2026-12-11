@@ -1,6 +1,12 @@
 // ============ SASFC frontend ============
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const isoToFlag = (cc) => {
+  if (!cc || cc.length !== 2) return '';
+  return String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
+};
+const flag = (cc) => (cc ? `<span class="fl">${isoToFlag(cc)}</span>` : '');
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const api = async (url, opt) => {
   const r = await fetch(url, opt);
@@ -198,9 +204,7 @@ function fighterCard(f, opts = {}) {
       ${f.photo ? `<img src="fighters/${f.id}.jpg" alt="" loading="lazy">` : `<span class="f-ini">${esc(ini)}</span>`}
     </div>
     <div class="f-name">
-      ${esc(f.name)}
-      <span class="f-state ${busy ? 'busy' : 'free'}">${busy ? 'занят' : 'свободен'}</span>
-      ${busy && opts.showOwner !== false ? `<span class="f-owner">${esc(owner.nick)}${owner.tg ? ' · ' + esc(owner.tg) : ''}</span>` : ''}
+      ${flag(f.country)}${esc(f.name)}
     </div>
   </div>`;
 }
@@ -269,7 +273,7 @@ function openFighter(id) {
         <div class="fm-div">${esc(d.name)} · ${esc(d.limit)}</div>
         <h2 class="fm-name">${esc(f.name)}</h2>
         <div class="fm-state ${busy ? 'busy' : 'free'}">${busy ? 'занят — боец в лиге' : 'свободен — можно взять'}</div>
-        ${busy ? `<p class="muted small" style="margin-top:8px">Владелец: <b style="color:var(--gold)">${esc(f.owner.nick)}</b>${f.owner.tg ? ' · ' + esc(f.owner.tg) : ''}</p>` : ''}
+
       </div>
     </div>
     ${
@@ -339,10 +343,9 @@ const rowHtml = (label, f, extra) => `<div class="rank-row ${f ? '' : 'empty'}">
   <span class="rr-pos">${label}</span>
   ${
     f
-      ? `<span class="rr-name">${esc(f.name)}${extra && f.divName ? `<em class="rr-div">${esc(f.divName)}</em>` : ''}</span>
-         <span class="rr-owner">${f.owner ? esc(f.owner.nick) : ''}</span>
+      ? `<span class="rr-name">${flag(f.country)}${esc(f.name)}${extra && f.divName ? `<em class="rr-div">${esc(f.divName)}</em>` : ''}</span>
          <span class="rr-rec">${f.rec.w}-${f.rec.l}${f.rec.d ? '-' + f.rec.d : ''}</span>`
-      : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+      : `<span class="rr-name empty-name">—</span><span class="rr-rec"></span>`
   }
 </div>`;
 
@@ -355,7 +358,7 @@ function p4pHtml() {
       <span class="rd-count">${p.filled ? p.filled + ' в рейтинге' : 'пусто'}</span></div>
     <p class="muted small" style="margin:0 0 14px">Лучшие бойцы лиги независимо от веса. Составляется владельцем вручную.</p>
     <div class="rank-table">
-      <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-owner">Владелец</span><span class="rr-rec">W-L</span></div>
+      <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-rec">Рекорд</span></div>
       ${posRows}
     </div>
     <div class="nr-block">
@@ -386,8 +389,7 @@ async function loadRanks() {
       const champ = d.champion
         ? `<div class="champ-row">
              <span class="champ-belt">C</span>
-             <span class="champ-name">${esc(d.champion.name)}</span>
-             ${d.champion.owner ? `<span class="champ-owner">${esc(d.champion.owner.nick)}</span>` : ''}
+             <span class="champ-name">${flag(d.champion.country)}${esc(d.champion.name)}</span>
            </div>`
         : `<div class="champ-row vacant"><span class="champ-belt">C</span><span class="champ-name">пояс вакантен</span></div>`;
 
@@ -397,10 +399,9 @@ async function loadRanks() {
           <span class="rr-pos">${p.pos}</span>
           ${
             p.fighter
-              ? `<span class="rr-name">${esc(p.fighter.name)}</span>
-                 <span class="rr-owner">${p.fighter.owner ? esc(p.fighter.owner.nick) : ''}</span>
+              ? `<span class="rr-name">${flag(p.fighter.country)}${esc(p.fighter.name)}</span>
                  <span class="rr-rec">${p.fighter.rec.w}-${p.fighter.rec.l}${p.fighter.rec.d ? '-' + p.fighter.rec.d : ''}</span>`
-              : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+              : `<span class="rr-name empty-name">—</span><span class="rr-rec"></span>`
           }
         </div>`
         )
@@ -412,10 +413,9 @@ async function loadRanks() {
           <span class="rr-pos">N/R</span>
           ${
             p.fighter
-              ? `<span class="rr-name">${esc(p.fighter.name)}</span>
-                 <span class="rr-owner">${p.fighter.owner ? esc(p.fighter.owner.nick) : ''}</span>
+              ? `<span class="rr-name">${flag(p.fighter.country)}${esc(p.fighter.name)}</span>
                  <span class="rr-rec">${p.fighter.rec.w}-${p.fighter.rec.l}${p.fighter.rec.d ? '-' + p.fighter.rec.d : ''}</span>`
-              : `<span class="rr-name empty-name">—</span><span class="rr-owner"></span><span class="rr-rec"></span>`
+              : `<span class="rr-name empty-name">—</span><span class="rr-rec"></span>`
           }
         </div>`
         )
@@ -426,7 +426,7 @@ async function loadRanks() {
           <span class="rd-count">${d.filled ? d.filled + ' в рейтинге' : 'пусто'}</span></div>
         ${champ}
         <div class="rank-table">
-          <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-owner">Владелец</span><span class="rr-rec">W-L</span></div>
+          <div class="rank-row head"><span class="rr-pos">#</span><span class="rr-name">Боец</span><span class="rr-rec">Рекорд</span></div>
           ${posRows}
         </div>
         <div class="nr-block">

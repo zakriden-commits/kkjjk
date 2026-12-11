@@ -59,6 +59,7 @@ const SEED = {
     'welter-1':  { nick: '@PabloEscobar10', tg: '@PabloEscobar10' },  // Тайрон Вудли
     'welter-9':  { nick: '@dudaev_7', tg: '@dudaev_7' },              // Камару Усман
     'lheavy-28': { nick: '@rountree_mma', tg: '@rountree_mma' },      // Халил Рантри-мл.
+    'heavy-1':   { nick: '@sasnytg', tg: '@sasnytg' },                // Стипе Миочич
     'heavy-5':   { nick: '@sasnytg', tg: '@sasnytg' },                // Фрэнсис Нганну
   },
   nr: {
@@ -66,7 +67,7 @@ const SEED = {
     light: ['light-1', 'light-3', 'light-8', 'light-45'],
     welter: ['welter-1', 'welter-9'],
     lheavy: ['lheavy-28'],
-    heavy: ['heavy-5'],
+    heavy: ['heavy-1', 'heavy-5'],
   },
 };
 
@@ -114,6 +115,7 @@ app.get('/api/site', (req, res) => {
       fighters: FIGHTERS.filter((f) => f.div === d.id).map((f) => ({
         id: f.id,
         name: f.name,
+        country: f.country || null,
         photo: photoSet().has(photoName(f.id)),
         owner: state.owners[f.id] || null,
       })),
@@ -171,6 +173,7 @@ app.get('/api/admin/state', auth, (req, res) => {
       fighters: FIGHTERS.filter((f) => f.div === d.id).map((f) => ({
         id: f.id,
         name: f.name,
+        country: f.country || null,
         photo: photoSet().has(photoName(f.id)),
         owner: state.owners[f.id] || null,
       })),
@@ -452,7 +455,13 @@ function divisionRanks(div) {
   const b = boardOf(div);
   const row = (id) =>
     id && byId(id)
-      ? { id, name: byId(id).name, owner: state.owners[id] || null, rec: rankRec(id) }
+      ? {
+          id,
+          name: byId(id).name,
+          country: byId(id).country || null,
+          owner: state.owners[id] || null,
+          rec: rankRec(id),
+        }
       : null;
 
   const pos = [];
@@ -477,6 +486,7 @@ function p4pBoard() {
       ? {
           id,
           name: byId(id).name,
+          country: byId(id).country || null,
           div: byId(id).div,
           divName: DIVISIONS.find((d) => d.id === byId(id).div)?.name || '',
           owner: state.owners[id] || null,
