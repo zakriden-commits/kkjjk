@@ -50,8 +50,8 @@ const state = await page.evaluate(() => ({
 say('state: ' + JSON.stringify(state));
 say('after lift: ' + JSON.stringify(await dbg()));
 
-// 3) let a few frames render with the torch on
-await new Promise((r) => setTimeout(r, 1500));
+// 3) let the lift door animation finish and a few frames render with the torch on
+await new Promise((r) => setTimeout(r, 6000));
 say('final: ' + JSON.stringify(await dbg()));
 
 const shot = path.join(OUT, `basement${QS ? '_' + QS.replace(/[^a-z0-9]/gi, '') : ''}.png`);
