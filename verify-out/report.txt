@@ -1,5 +1,27 @@
-run start 2026-12-11T00:05:49.4202117+00:00
+run start 2026-12-11T00:10:52.0430901+00:00
 editor=C:\godot\Godot_v4.7.2-stable_win64.exe len=180858888
 import-last: 
-render exit=0 seconds=27.5
+render exit=0 seconds=17.4
 render-out: 
+gpu.txt: absent
+perf.txt: absent
+steps.txt: absent
+shot.png copied from appdata
+--- perf.txt
+adapter_name=Microsoft Basic Render Driver
+api=12_0
+renderer=forward_plus
+measured_fps=17.3
+frames=200
+
+--- gpu.txt
+adapter=Microsoft Basic Render Driver api=12_0 driver=vulkan method=forward_plus
+
+--- steps.txt
+ready | fps_hint=1
+process1 | fps_hint=1
+frame3 | fps_hint=1
+shot12 | fps_hint=2
+quit225 | fps_hint=18
+
+run end 2026-12-11T00:11:19.5894889+00:00
