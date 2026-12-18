@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
+using Fog = UnityEngine.Rendering.HighDefinition.Fog; // avoids clash with UnityEngine.Fog
 
 namespace Echoes
 {
