@@ -16,7 +16,7 @@
 
 1. Установите **Unity Hub** и **Unity 2022.3 LTS** (проект настроен на `2022.3.62f2` — Hub предложит скачать эту версию; подойдёт любая 2022.3.x, Hub сам подскажет).
 2. В Unity Hub: **Add / Add project from disk** → выберите папку этого репозитория → откройте проект.
-3. Дождитесь первого импорта (нужен интернет — Unity скачает пакет HDRP 14.0.12 из официального реестра).
+3. Дождитесь первого импорта (нужен интернет — Unity скачает пакет HDRP 14.0.11 из официального реестра).
 4. В консоли должно появиться:
    `[Echoes] Project setup completed (HDRP asset, linear colour space, materials).`
    Скрипт сам выставляет Linear color space, создаёт HDRP-ассет и материалы.
@@ -58,7 +58,7 @@ Assets/
     Editor/ProjectSetup.cs   — автонастройка проекта при открытии
   Resources/Textures/        — 5 сгенерированных текстур (PBR-albedo)
 ProjectSettings/             — настройки проекта 2022.3 (Linear, старый Input Manager)
-Packages/manifest.json       — HDRP 14.0.12 + модули
+Packages/manifest.json       — HDRP 14.0.11 + модули
 ```
 
 ## Если что-то не так (troubleshooting)
