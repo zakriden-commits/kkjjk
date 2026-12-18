@@ -45,7 +45,9 @@ namespace Echoes
                 float env = Mathf.Exp(-3.5f * t / (dur + tail)) * vol;
                 data[i] = Mathf.Sin(phase) * env;
             }
-            return AudioClip.Create(name, total, 1, rate, false, data);
+            var clip = AudioClip.Create(name, total, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         static AudioClip MakeNotes(string name, float[] freqs, float noteDur, float vol)
@@ -67,7 +69,9 @@ namespace Echoes
                 }
             }
             for (int i = 0; i < total; i++) data[i] = Mathf.Clamp(data[i], -1f, 1f);
-            return AudioClip.Create(name, total, 1, rate, false, data);
+            var clip = AudioClip.Create(name, total, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         static AudioClip MakeNoise(string name, float dur, float lowpass, float vol, float jitter)
@@ -87,7 +91,9 @@ namespace Echoes
                 float wobble = 1f + 0.15f * Mathf.Sin(2f * Mathf.PI * jitter * t);
                 data[i] = Mathf.Clamp(prev * env * wobble, -1f, 1f);
             }
-            return AudioClip.Create(name, total, 1, rate, false, data);
+            var clip = AudioClip.Create(name, total, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         public static void Play(string name, float volume = 1f)

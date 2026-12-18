@@ -11,41 +11,42 @@ namespace Echoes
         {
             var visual = new GameObject("Visual");
             visual.transform.SetParent(root, false);
+            Transform vis = visual.transform; // GameObject for AddComponent, Transform for placement
 
             var body  = MaterialLibrary.Get(isPlayer ? "M_StoneBody" : "M_DarkStone");
             var cloth = MaterialLibrary.Get("M_Cloth");
             var eyes  = MaterialLibrary.Get(isPlayer ? "M_EyeCyan" : "M_EyeRed");
 
             // Legs (pivot at hip height)
-            var legL = Limb(visual, "LegL", new Vector3(-0.17f, 0.78f, 0f), 0.105f, 0.78f, body);
-            var legR = Limb(visual, "LegR", new Vector3( 0.17f, 0.78f, 0f), 0.105f, 0.78f, body);
+            var legL = Limb(vis, "LegL", new Vector3(-0.17f, 0.78f, 0f), 0.105f, 0.78f, body);
+            var legR = Limb(vis, "LegR", new Vector3( 0.17f, 0.78f, 0f), 0.105f, 0.78f, body);
 
             // Torso
-            Primitives.Part(PrimitiveType.Cube, "Torso", visual,
+            Primitives.Part(PrimitiveType.Cube, "Torso", vis,
                 new Vector3(0f, 1.12f, 0f), Vector3.zero, new Vector3(0.62f, 0.72f, 0.36f),
                 isPlayer ? cloth : body);
 
             // Belt / hip block
-            Primitives.Part(PrimitiveType.Cube, "Hips", visual,
+            Primitives.Part(PrimitiveType.Cube, "Hips", vis,
                 new Vector3(0f, 0.80f, 0f), Vector3.zero, new Vector3(0.50f, 0.22f, 0.32f), body);
 
             // Head + eyes
-            Primitives.Part(PrimitiveType.Cube, "Head", visual,
+            Primitives.Part(PrimitiveType.Cube, "Head", vis,
                 new Vector3(0f, 1.66f, 0f), Vector3.zero, new Vector3(0.36f, 0.34f, 0.36f), body);
-            Primitives.Part(PrimitiveType.Cube, "EyeL", visual,
+            Primitives.Part(PrimitiveType.Cube, "EyeL", vis,
                 new Vector3(-0.09f, 1.68f, 0.19f), Vector3.zero, new Vector3(0.07f, 0.05f, 0.03f), eyes);
-            Primitives.Part(PrimitiveType.Cube, "EyeR", visual,
+            Primitives.Part(PrimitiveType.Cube, "EyeR", vis,
                 new Vector3(0.09f, 1.68f, 0.19f), Vector3.zero, new Vector3(0.07f, 0.05f, 0.03f), eyes);
 
             // Shoulders
-            Primitives.Part(PrimitiveType.Sphere, "ShoulderL", visual,
+            Primitives.Part(PrimitiveType.Sphere, "ShoulderL", vis,
                 new Vector3(-0.40f, 1.42f, 0f), Vector3.zero, new Vector3(0.30f, 0.30f, 0.30f), body);
-            Primitives.Part(PrimitiveType.Sphere, "ShoulderR", visual,
+            Primitives.Part(PrimitiveType.Sphere, "ShoulderR", vis,
                 new Vector3(0.40f, 1.42f, 0f), Vector3.zero, new Vector3(0.30f, 0.30f, 0.30f), body);
 
             // Arms (pivot at shoulder)
-            var armL = Limb(visual, "ArmL", new Vector3(-0.42f, 1.42f, 0f), 0.08f, 0.70f, body);
-            var armR = Limb(visual, "ArmR", new Vector3(0.42f, 1.42f, 0f), 0.08f, 0.70f, body);
+            var armL = Limb(vis, "ArmL", new Vector3(-0.42f, 1.42f, 0f), 0.08f, 0.70f, body);
+            var armR = Limb(vis, "ArmR", new Vector3(0.42f, 1.42f, 0f), 0.08f, 0.70f, body);
 
             // Hands
             Primitives.Part(PrimitiveType.Sphere, "HandL", armL,
