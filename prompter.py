@@ -45,7 +45,7 @@ def load_ai_key():
     try:
         with open(AI_KEY_FILE, encoding="utf-8") as f:
             k = f.read().strip()
-        return k if k.startswith("sk-") else ""
+        return k if len(k) >= 20 else ""
     except OSError:
         return ""
 
@@ -573,8 +573,8 @@ class Prompter:
         if err:
             self.ai_status.config(text="ошибка запроса", fg="#ff6b6b")
             self.show_answer("ОШИБКА ИИ:\n" + err +
-                             "\n\nПроверь: 1) ai_key.txt рядом с файлом; "
-                             "2) баланс на platform.deepseek.com; "
+                             "\n\nПроверь: 1) ai_key.txt рядом с prompter.py; "
+                             "2) баланс на my.onetoken.ru; "
                              "3) интернет.")
             return
         self.ai_status.config(text="готово", fg=OK)
