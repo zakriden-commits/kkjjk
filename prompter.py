@@ -12,9 +12,12 @@ Prompter v3 — ВНЕШНИЙ подсказчик для AMAZING ONLINE (AZURE
     двойной клик по строке со статьёй — окно «что это значит + пример»
     колесо мыши — листать · < > — разделы
 """
+import json
 import os
 import re
+import threading
 import tkinter as tk
+import urllib.request
 from tkinter import font as tkfont
 
 KEY_TOGGLE = "F8"
@@ -22,6 +25,29 @@ KEY_SEARCH = "F9"
 WIN_ALPHA = 0.93
 GUIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      "amazing-online-azure-full-guide.txt")
+AI_KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "ai_key.txt")
+AI_URL = "https://api.deepseek.com/chat/completions"
+AI_MODEL = "deepseek-chat"
+AI_SYSTEM = (
+    "Ты — игровой консультант по серверу AZURE игры AMAZING ONLINE. "
+    "Игрок — сотрудник ФСИН (старшина/прапорщик). Отвечай ТОЛЬКО по игровым "
+    "законам проекта: ФЗ УИС, Внутренний устав УФСИН, Трудовой кодекс, "
+    "Региональное постановление №1 (РП №1), Процессуальный кодекс, УИК, "
+    "ФЗ № 3-ФЗ, Правила задержаний. Требования: коротко, по пунктам, "
+    "с ТОЧНЫМИ номерами статей/пунктов, на русском, без воды. Если в "
+    "законах проекта такого нет — честно скажи «нет в законах проекта», "
+    "не домысливай. Формат: суть → статья → что делать."
+)
+
+
+def load_ai_key():
+    try:
+        with open(AI_KEY_FILE, encoding="utf-8") as f:
+            k = f.read().strip()
+        return k if k.startswith("sk-") else ""
+    except OSError:
+        return ""
 
 # скрытые разделы (лишнее для ФСИН): 4=УК, 5=КоАП, 7=Судебный кодекс.
 # Убрать число из списка — вернётся раздел.
@@ -345,6 +371,22 @@ class Prompter:
         tk.Button(sbox, text="Найти", bg=BG2, fg=OK, font=f_small,
                   relief="flat", padx=8, command=self.on_search).pack(side="left")
 
+        # ---------- строка ИИ-вопроса ----------
+        arow = tk.Frame(root, bg=BG)
+        arow.pack(fill="x", padx=10, pady=(2, 2))
+        tk.Label(arow, text="ИИ:", bg=BG, fg="#6cb6ff", font=f_small).pack(side="left")
+        self.ask = tk.Entry(arow, bg=BG2, fg=FG, insertbackground=FG,
+                            font=f_body, relief="flat")
+        self.ask.pack(side="left", padx=6, ipady=4, fill="x", expand=True)
+        self.ask.bind("<Return>", lambda e: self.ask_ai())
+        self.ai_btn = tk.Button(arow, text="Спросить", bg="#1d3a63", fg="#cfe6ff",
+                                font=f_small, relief="flat", padx=10,
+                                command=self.ask_ai)
+        self.ai_btn.pack(side="left")
+        self.ai_status = tk.Label(arow, text="", bg=BG, fg=DIM, font=f_small,
+                                  width=18, anchor="w")
+        self.ai_status.pack(side="left", padx=8)
+
         body = tk.Frame(root, bg=BG)
         body.pack(fill="both", expand=True, padx=10, pady=4)
 
@@ -396,7 +438,8 @@ class Prompter:
         tk.Button(bar, text="Очистить поиск", bg=BG2, fg=DIM, font=f_small,
                   command=self.clear_search).pack(side="left", padx=10)
         tk.Label(bar, text=f"{KEY_TOGGLE} — скрыть · {KEY_SEARCH} — поиск · "
-                           f"двойной клик по статье — ПРИМЕР · колесо — листать",
+                           f"двойной клик — ПРИМЕР · поле ИИ — вопрос · "
+                           f"колесо — листать",
                  bg=BG, fg=DIM, font=f_small).pack(side="right")
         tk.Button(bar, text="X", bg="#7a1f1f", fg="#fff", font=f_body, width=3,
                   command=root.destroy).pack(side="right", padx=(0, 8))
@@ -491,6 +534,79 @@ class Prompter:
         tk.Button(win, text="Закрыть", bg="#7a1f1f", fg="#fff",
                   font=("Consolas", 11, "bold"),
                   command=win.destroy).pack(pady=(0, 10))
+
+    # ---------- ИИ: вопрос → ответ ----------
+    def ask_ai(self):
+        q = self.ask.get().strip()
+        if not q:
+            return
+        key = load_ai_key()
+        if not key:
+            self.ai_status.config(text="нет ai_key.txt", fg="#ff6b6b")
+            return
+        self.ai_btn.config(state="disabled")
+        self.ai_status.config(text="думаю...", fg=ACC)
+        threading.Thread(target=self._ai_worker, args=(q, key),
+                         daemon=True).start()
+
+    def _ai_worker(self, q, key):
+        payload = json.dumps({
+            "model": AI_MODEL,
+            "messages": [{"role": "system", "content": AI_SYSTEM},
+                         {"role": "user", "content": q}],
+            "stream": False,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            AI_URL, data=payload,
+            headers={"Content-Type": "application/json",
+                     "Authorization": f"Bearer {key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            answer = data["choices"][0]["message"]["content"]
+            self.root.after(0, self._ai_done, answer, None)
+        except Exception as e:
+            self.root.after(0, self._ai_done, None, str(e))
+
+    def _ai_done(self, answer, err):
+        self.ai_btn.config(state="normal")
+        if err:
+            self.ai_status.config(text="ошибка запроса", fg="#ff6b6b")
+            self.show_answer("ОШИБКА ИИ:\n" + err +
+                             "\n\nПроверь: 1) ai_key.txt рядом с файлом; "
+                             "2) баланс на platform.deepseek.com; "
+                             "3) интернет.")
+            return
+        self.ai_status.config(text="готово", fg=OK)
+        self.show_answer(answer)
+
+    def show_answer(self, text):
+        win = tk.Toplevel(self.root)
+        win.title("ИИ-ответ")
+        win.configure(bg=BG)
+        win.attributes("-topmost", True)
+        win.geometry("820x540")
+        x = max(10, self.root.winfo_x() - 40)
+        y = max(10, self.root.winfo_y() + 40)
+        win.geometry(f"+{x}+{y}")
+        tk.Label(win, text="▸ ОТВЕТ ИИ", bg=BG, fg="#6cb6ff",
+                 font=("Consolas", 14, "bold"), anchor="w",
+                 padx=14, pady=8).pack(fill="x")
+        t = tk.Text(win, bg=BG2, fg=FG, font=("Consolas", 12),
+                    relief="flat", wrap="word", padx=14, pady=10)
+        sb = tk.Scrollbar(win, command=t.yview)
+        t.configure(yscrollcommand=sb.set)
+        t.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=(0, 10))
+        sb.pack(side="right", fill="y", padx=(0, 10), pady=(0, 10))
+        t.insert("1.0", text)
+        t.configure(state="disabled")
+
+        def wheel(ev):
+            if ev.delta:
+                t.yview_scroll(int(-1 * (ev.delta / 120)), "units")
+            else:
+                t.yview_scroll(1 if ev.num == 4 else -1, "units")
+        t.bind("<MouseWheel>", wheel)
 
     # ---------- прочее ----------
     def toggle(self):
